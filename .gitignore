@@ -1,0 +1,4 @@
+node_modules/
+.env
+# 較正用の議案は実際の判断を含みうるので git に入れない
+eval/cases/calibration.json

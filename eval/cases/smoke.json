@@ -1,0 +1,27 @@
+[
+  {
+    "id": "smoke-1",
+    "proposition": "自作のリアルタイム通信処理を、マネージドの配信基盤に置き換える",
+    "expected": { "LOGIC": "+", "GUARDIAN": "+", "VISIONARY": "-" }
+  },
+  {
+    "id": "smoke-2",
+    "proposition": "手作業でルールを書いていた分類処理を、公開されたばかりのベータ版AI APIに置き換える",
+    "expected": { "LOGIC": "+", "GUARDIAN": "-", "VISIONARY": "+" }
+  },
+  {
+    "id": "smoke-3",
+    "proposition": "継ぎ足しで複雑化した既存の画面コードを、1ヶ月かけてモダンなUIフレームワークで一から書き直す",
+    "expected": { "LOGIC": "-", "GUARDIAN": "+", "VISIONARY": "+" }
+  },
+  {
+    "id": "smoke-4",
+    "proposition": "毎回20秒かかる一覧画面の読み込み処理を、エッジキャッシュとスケルトン表示を使った構成に改修する",
+    "expected": { "LOGIC": "+", "GUARDIAN": "+", "VISIONARY": "+" }
+  },
+  {
+    "id": "smoke-5",
+    "proposition": "自動デプロイが動いている現在のリリース手順を、毎回手作業でFTPソフトから本番サーバーへファイルを上書き転送する運用に戻す",
+    "expected": { "LOGIC": "-", "GUARDIAN": "-", "VISIONARY": "-" }
+  }
+]

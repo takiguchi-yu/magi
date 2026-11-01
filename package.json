@@ -1,0 +1,26 @@
+{
+  "name": "magi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "3 つのユニットの採点から議案の可決・否決を言い切る CLI",
+  "type": "module",
+  "engines": {
+    "node": ">=24.2.0"
+  },
+  "bin": {
+    "magi": "src/cli.ts"
+  },
+  "scripts": {
+    "magi": "node src/cli.ts",
+    "smoke": "node src/eval/smoke.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^2.32.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  }
+}
