@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { QuotaExhausted, type Scorer } from "../council.ts";
-import { UNITS } from "../units.ts";
+import { QuotaExhausted, type Scorer, UNITS } from "@magi/core";
+
 import {
   EXIT_FAILED,
   EXIT_PASSED,

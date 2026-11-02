@@ -10,16 +10,16 @@
 
 ## 準備
 
-Node.js 24.2.0 以上が必要です。asdf を使っているなら、`asdf plugin add nodejs` のあと `asdf install` で `.tool-versions` の版が入ります。
+Node.js 24.2.0 以上と pnpm が必要です。asdf を使っているなら、`asdf plugin add nodejs`・`asdf plugin add pnpm` のあと `asdf install` で `.tool-versions` の版が入ります。
 
 1. [Google AI Studio](https://aistudio.google.com/) で Gemini の API キーを発行する
 2. `.env.example` を `.env` にコピーし、`GEMINI_API_KEY=` の後ろにキーを書く（`.env` は git に入りません）
-3. `npm install`
+3. `pnpm install`
 
 ## 使い方
 
 ```sh
-node src/cli.ts "毎朝 30 分のランニングを習慣にする"
+pnpm magi "毎朝 30 分のランニングを習慣にする"
 ```
 
 | オプション | 動き |

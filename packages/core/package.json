@@ -1,0 +1,10 @@
+{
+  "name": "@magi/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "型・判定・採決・ユニットの定義（外部に依存しない）",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

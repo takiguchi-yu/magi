@@ -1,0 +1,12 @@
+{
+  "name": "@magi/eval",
+  "version": "0.1.0",
+  "private": true,
+  "description": "動作確認と較正",
+  "type": "module",
+  "dependencies": {
+    "@magi/core": "workspace:*",
+    "@magi/env": "workspace:*",
+    "@magi/gemini": "workspace:*"
+  }
+}

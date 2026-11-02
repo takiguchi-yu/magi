@@ -1,6 +1,6 @@
 node_modules/
 .env
 # 較正用の議案は実際の判断を含みうるので git に入れない
-eval/cases/calibration.json
+apps/eval/cases/calibration.json
 # 動作確認の採決ごとの記録（実行のたびに増える）
-eval/results/
+apps/eval/results/

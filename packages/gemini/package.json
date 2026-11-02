@@ -1,0 +1,14 @@
+{
+  "name": "@magi/gemini",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gemini による採点役",
+  "type": "module",
+  "exports": {
+    ".": "./src/gemini.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^2.32.0",
+    "@magi/core": "workspace:*"
+  }
+}

@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+# pnpm は install スクリプトを承認か拒否のどちらかに決めないとインストールを止める。
+# 次の 2 つは中身が実質何もしない（@google/genai は echo だけ、protobufjs は依存の版の書き方の警告だけ）ので拒否する。
+# 依存を上げたら、新しい版でスクリプトの中身が変わっていないかを見直す
+allowBuilds:
+  "@google/genai": false
+  protobufjs: false

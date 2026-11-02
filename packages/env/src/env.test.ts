@@ -20,9 +20,9 @@ test("R23: .env の値を読み込み、既に設定された環境変数は上�
   assert.equal(process.env["MAGI_TEST_BOTH"], "shell");
 });
 
-test("R23: 既定で読む .env はリポジトリ直下（package.json と同じディレクトリ）", () => {
+test("R23: 既定で読む .env はリポジトリ直下（pnpm-workspace.yaml と同じディレクトリ）", () => {
   assert.equal(DEFAULT_ENV_PATH.endsWith(".env"), true);
-  assert.ok(existsSync(join(dirname(DEFAULT_ENV_PATH), "package.json")));
+  assert.ok(existsSync(join(dirname(DEFAULT_ENV_PATH), "pnpm-workspace.yaml")));
 });
 
 test("R24: .env が無ければ環境変数を変えずに false を返す", () => {

@@ -5,11 +5,18 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { convene, CouncilError, type Scorer } from "../council.ts";
-import { loadDotEnv } from "../env.ts";
-import { createGeminiScorer, geminiGenerate } from "../llm/gemini.ts";
-import type { Resolution, UnitId, Verdict } from "../schema.ts";
-import { UNITS, type Unit } from "../units.ts";
+import {
+  convene,
+  CouncilError,
+  type Scorer,
+  type Resolution,
+  type UnitId,
+  type Verdict,
+  UNITS,
+  type Unit,
+} from "@magi/core";
+import { loadDotEnv } from "@magi/env";
+import { createGeminiScorer, geminiGenerate } from "@magi/gemini";
 
 export type ExpectedSign = "+" | "-";
 
@@ -165,13 +172,10 @@ if (import.meta.main) {
     );
     process.exit(EXIT_RUN_ERROR);
   }
-  const path =
-    process.argv[2] ?? fileURLToPath(new URL("../../eval/cases/smoke.json", import.meta.url));
+  const path = process.argv[2] ?? fileURLToPath(new URL("../cases/smoke.json", import.meta.url));
   const cases = JSON.parse(readFileSync(path, "utf8")) as SmokeCase[];
   const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
-  const logPath = fileURLToPath(
-    new URL(`../../eval/results/smoke-${stamp}.jsonl`, import.meta.url),
-  );
+  const logPath = fileURLToPath(new URL(`../results/smoke-${stamp}.jsonl`, import.meta.url));
   mkdirSync(dirname(logPath), { recursive: true });
   const report = await runSmoke(
     cases,

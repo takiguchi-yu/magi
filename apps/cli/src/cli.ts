@@ -6,11 +6,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { convene, type Scorer } from "./council.ts";
-import { loadDotEnv } from "./env.ts";
-import { createGeminiScorer, geminiGenerate } from "./llm/gemini.ts";
-import type { JudgedUnit, Resolution } from "./schema.ts";
-import { UNITS } from "./units.ts";
+import { convene, type Scorer, type JudgedUnit, type Resolution, UNITS } from "@magi/core";
+import { loadDotEnv } from "@magi/env";
+import { createGeminiScorer, geminiGenerate } from "@magi/gemini";
 
 export const USAGE = `使い方: magi [--json] [--unanimous] <議案>
 

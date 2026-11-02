@@ -1,0 +1,10 @@
+{
+  "name": "@magi/env",
+  "version": "0.1.0",
+  "private": true,
+  "description": "リポジトリ直下の .env を読む",
+  "type": "module",
+  "exports": {
+    ".": "./src/env.ts"
+  }
+}

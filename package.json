@@ -2,24 +2,18 @@
   "name": "magi",
   "version": "0.1.0",
   "private": true,
-  "description": "3 つのユニットの採点から議案の可決・否決を言い切る CLI",
-  "bin": {
-    "magi": "src/cli.ts"
-  },
+  "description": "3 つのユニットの採点から議案の可決・否決を言い切る（モノレポのルート）",
   "type": "module",
   "scripts": {
-    "magi": "node src/cli.ts",
-    "smoke": "node src/eval/smoke.ts",
-    "calibrate": "node src/eval/calibrate.ts",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "magi": "node apps/cli/src/cli.ts",
+    "smoke": "node apps/eval/src/smoke.ts",
+    "calibrate": "node apps/eval/src/calibrate.ts",
+    "test": "node --test \"packages/*/src/**/*.test.ts\" \"apps/*/src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --type-aware --deny-warnings",
     "lint:fix": "oxlint --type-aware --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
-  },
-  "dependencies": {
-    "@google/genai": "^2.32.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
@@ -30,5 +24,6 @@
   },
   "engines": {
     "node": ">=24.2.0"
-  }
+  },
+  "packageManager": "pnpm@12.16.1"
 }

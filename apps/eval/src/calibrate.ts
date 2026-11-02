@@ -5,12 +5,10 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Scorer } from "../council.ts";
-import { loadDotEnv } from "../env.ts";
-import { MIN_THRESHOLD } from "../judge.ts";
-import { createGeminiScorer, geminiGenerate } from "../llm/gemini.ts";
-import { SCORE_MAX, type UnitId } from "../schema.ts";
-import { UNITS, type Unit } from "../units.ts";
+import { type Scorer, MIN_THRESHOLD, SCORE_MAX, type UnitId, UNITS, type Unit } from "@magi/core";
+import { loadDotEnv } from "@magi/env";
+import { createGeminiScorer, geminiGenerate } from "@magi/gemini";
+
 import { runSmoke, type RunRecord, type SmokeCase } from "./smoke.ts";
 import { cohenKappa, pearson, type Sign } from "./stats.ts";
 
@@ -191,7 +189,7 @@ export async function runCalibration(
   return analyzeCalibration(cases, records, units, smoke.aborted);
 }
 
-export const CASES_GUIDE = `eval/cases/calibration.json に、eval/cases/smoke.json と同じ形で、実際に迷った判断を議案の形で書いてください。
+export const CASES_GUIDE = `apps/eval/cases/calibration.json に、apps/eval/cases/smoke.json と同じ形で、実際に迷った判断を議案の形で書いてください。
 各議案に id（重複させない）と、3 ユニット（LOGIC・GUARDIAN・VISIONARY）の予想の符号（半角の "+" か "-"）を付けます。
 個人情報・機密・固有名・金額・社名は書かないでください。`;
 
@@ -294,7 +292,7 @@ export function formatCalibration(report: CalibrationReport): string {
 if (import.meta.main) {
   loadDotEnv();
   const path =
-    process.argv[2] ?? fileURLToPath(new URL("../../eval/cases/calibration.json", import.meta.url));
+    process.argv[2] ?? fileURLToPath(new URL("../cases/calibration.json", import.meta.url));
   const loaded = loadCalibrationCases(path);
   if (!loaded.ok) {
     console.error(loaded.message);
@@ -308,9 +306,7 @@ if (import.meta.main) {
     process.exit(2);
   }
   const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
-  const logPath = fileURLToPath(
-    new URL(`../../eval/results/calibration-${stamp}.jsonl`, import.meta.url),
-  );
+  const logPath = fileURLToPath(new URL(`../results/calibration-${stamp}.jsonl`, import.meta.url));
   mkdirSync(dirname(logPath), { recursive: true });
   const report = await runCalibration(
     loaded.cases,

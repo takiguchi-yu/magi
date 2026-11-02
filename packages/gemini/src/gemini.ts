@@ -1,15 +1,17 @@
 // Gemini による採点役。モデルと生成設定はここ 1 か所で定義し、CLI と試験で共有する。
 
 import { GoogleGenAI } from "@google/genai";
-
-import { QuotaExhausted, type Scorer } from "../council.ts";
 import {
+  QuotaExhausted,
+  type Scorer,
   InvalidUnitReport,
   parseUnitReport,
   UNIT_REPORT_JSON_SCHEMA,
   type UnitReport,
-} from "../schema.ts";
-import { buildSystemInstruction, buildUserPrompt, type Unit } from "../units.ts";
+  buildSystemInstruction,
+  buildUserPrompt,
+  type Unit,
+} from "@magi/core";
 
 /**
  * 採点に使うモデルの順。先頭が上限に達したら次へ移る（R28）。無料枠の上限はモデルごとに 1 日 20 リクエスト

@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import type { Scorer } from "@magi/core";
+
 import { NOTICE_MARKER, PRIVACY_NOTICE, run, type CliDeps } from "./cli.ts";
-import type { Scorer } from "./council.ts";
 
 const scores: Record<string, { score: number; condition: string }> = {
   LOGIC: { score: 2, condition: "" },

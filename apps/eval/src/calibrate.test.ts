@@ -4,9 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { QuotaExhausted, type Scorer } from "../council.ts";
-import type { UnitId } from "../schema.ts";
-import { UNITS } from "../units.ts";
+import { QuotaExhausted, type Scorer, type UnitId, UNITS } from "@magi/core";
+
 import {
   analyzeCalibration,
   calibrationExitCode,

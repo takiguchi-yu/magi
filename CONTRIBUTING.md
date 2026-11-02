@@ -14,29 +14,45 @@ MAGI を開発する人向けの手引きです。使い方は [README.md](READM
 
 | 文書 | 中身 |
 | --- | --- |
-| [docs/architecture.md](docs/architecture.md) | 設計（システム構成、モジュールの依存、クラス図、採決の流れ、再送とモデルの切り替え、評価の仕組み） |
+| [docs/architecture.md](docs/architecture.md) | 設計（システム構成、パッケージの依存、クラス図、採決の流れ、再送とモデルの切り替え、評価の仕組み） |
 | [GLOSSARY.md](GLOSSARY.md) | 用語（議案・判定・決議・付帯条件など） |
 | [docs/adr/](docs/adr/) | 戻しにくい判断とその理由（採点と判定を分けた理由など） |
 | [.scratch/phase1/](.scratch/phase1/) | 仕様（要件 R1〜）と作業の記録（動作確認・較正） |
 
+## 構成
+
+pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` は実行するもの。
+
+| パッケージ | 場所 | 中身 |
+| --- | --- | --- |
+| `@magi/core` | `packages/core` | 型・判定・採決・ユニットの定義。外部に依存しない（CLI・評価から使う） |
+| `@magi/gemini` | `packages/gemini` | Gemini による採点役（`@google/genai`） |
+| `@magi/env` | `packages/env` | リポジトリ直下の `.env` を読む（CLI と評価が使う） |
+| `@magi/cli` | `apps/cli` | CLI |
+| `@magi/eval` | `apps/eval` | 動作確認と較正。議案は `apps/eval/cases/` |
+
+パッケージは `.ts` をそのまま公開し、ビルドの手順を持たない（Node はワークスペースのリンクを実体のパスに解決するので、`node_modules` の下の `.ts` を実行できない制限に当たらない）。依存の向きと型は [docs/architecture.md](docs/architecture.md) にある。
+
 ## 環境
 
-- Node.js は `.tool-versions` の版で開発・検証している。asdf なら `asdf plugin add nodejs` のあと `asdf install` で入る
+- Node.js と pnpm は `.tool-versions` の版で開発・検証している。asdf なら `asdf plugin add nodejs`・`asdf plugin add pnpm` のあと `asdf install` で入る。pnpm の版は `package.json` の `packageManager` にも書いている
 - `package.json` の `engines`（24.2.0 以上）は動く下限。`.ts` の直接実行と `import.meta.main` を使うため
 - `.env` はリポジトリ直下のものを、実行したディレクトリによらず読み込む。同じ名前の環境変数がシェルにあれば、空の値でもそちらを優先する（`.env` を使うなら `unset GEMINI_API_KEY`）
 
 ## コマンド
 
+どれもリポジトリ直下で実行する。
+
 | コマンド | 内容 |
 | --- | --- |
-| `npm test` | 単体テスト（API を呼ばない） |
-| `npm run typecheck` | 型検査 |
-| `npm run lint` | Oxlint（型情報を使うルールを含む）。警告も失敗として扱う。`npm run lint:fix` で自動修正 |
-| `npm run format` | Oxfmt で整形する。`npm run format:check` は確認だけ。Markdown は整形しない（表の列幅がそろえられて差分が読めなくなるため） |
-| `npm run smoke` | 動作確認。`eval/cases/smoke.json` の 4 件を 5 回ずつ採決し、予想の符号どおりかを数える。API は少なくとも 60 回呼ぶ（429 の再送と不正な出力の取り直しで増える）。終了コードは 0 が合格、1 が不合格、2 が実行失敗あり |
-| `npm run calibrate` | 較正。`eval/cases/calibration.json` の議案を 1 回ずつ採決し、ユニットごとの賛成率・予想との一致（κ）・ユニット間の相関・付帯条件の割合を出して、閾値を提案する。閾値は自動では変えない |
-
-`npm run magi -- …` でも CLI は動くが、npm が標準出力の先頭に実行行を足す。`--json` の出力を他のコマンドに渡すときは `node src/cli.ts` を使う。
+| `pnpm install` | 依存を入れる |
+| `pnpm test` | 全パッケージの単体テスト（API を呼ばない） |
+| `pnpm typecheck` | 型検査 |
+| `pnpm lint` | Oxlint（型情報を使うルールを含む）。警告も失敗として扱う。`pnpm lint:fix` で自動修正 |
+| `pnpm format` | Oxfmt で整形する。`pnpm format:check` は確認だけ。Markdown は整形しない（表の列幅がそろえられて差分が読めなくなるため） |
+| `pnpm magi` | CLI（`apps/cli`）。pnpm の実行行は標準エラーに出るので、`--json` の出力はそのまま他のコマンドに渡せる |
+| `pnpm smoke` | 動作確認。`apps/eval/cases/smoke.json` の 4 件を 5 回ずつ採決し、予想の符号どおりかを数える。API は少なくとも 60 回呼ぶ（429 の再送と不正な出力の取り直しで増える）。終了コードは 0 が合格、1 が不合格、2 が実行失敗あり |
+| `pnpm calibrate` | 較正。`apps/eval/cases/calibration.json` の議案を 1 回ずつ採決し、ユニットごとの賛成率・予想との一致（κ）・ユニット間の相関・付帯条件の割合を出して、閾値を提案する。閾値は自動では変えない |
 
 ## Gemini API
 
@@ -47,5 +63,6 @@ MAGI を開発する人向けの手引きです。使い方は [README.md](READM
 
 ## 決まりごと
 
-- Oxlint・Oxfmt・oxlint-tsgolint は版を固定している（`^` を付けない）。Oxfmt は版ごとに整形の結果が少し変わるため。上げるときは、上げた後に `npm run format` をかけ、整形の差分だけを別のコミットにする
-- 較正用の議案（`eval/cases/calibration.json`）と採決の記録（`eval/results/`）は、実際の判断を含みうるので git に入れない
+- Oxlint・Oxfmt・oxlint-tsgolint は版を固定している（`^` を付けない）。Oxfmt は版ごとに整形の結果が少し変わるため。上げるときは、上げた後に `pnpm format` をかけ、整形の差分だけを別のコミットにする
+- 依存の install スクリプトは、pnpm が承認か拒否を求める（決めないとインストールが止まる）。決めた結果は `pnpm-workspace.yaml` の `allowBuilds` にあり、理由はそのコメントに書いている
+- 較正用の議案（`apps/eval/cases/calibration.json`）と採決の記録（`apps/eval/results/`）は git に入れない。記録は実行のたびに増え、較正の議案は実際の判断を含みうるため

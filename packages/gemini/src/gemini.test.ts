@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { QuotaExhausted } from "../council.ts";
-import { InvalidUnitReport } from "../schema.ts";
-import { UNITS } from "../units.ts";
+import { QuotaExhausted, InvalidUnitReport, UNITS } from "@magi/core";
+
 import { createGeminiScorer, GENERATION_CONFIG, MODELS, type Generate } from "./gemini.ts";
 
 const ok = JSON.stringify({ score: 2, reasoning: "理由", condition: "" });

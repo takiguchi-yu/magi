@@ -1,0 +1,15 @@
+{
+  "name": "@magi/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "magi の CLI",
+  "bin": {
+    "magi": "src/cli.ts"
+  },
+  "type": "module",
+  "dependencies": {
+    "@magi/core": "workspace:*",
+    "@magi/env": "workspace:*",
+    "@magi/gemini": "workspace:*"
+  }
+}
