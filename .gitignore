@@ -1,6 +1,12 @@
 node_modules/
 .env
+# Next.js の慣習で API キーなどを置く場所
+.env*.local
 # 較正用の議案は実際の判断を含みうるので git に入れない
 apps/eval/cases/calibration.json
 # 動作確認の採決ごとの記録（実行のたびに増える）
 apps/eval/results/
+# Next.js が作るもの（ビルド出力と型）
+.next/
+next-env.d.ts
+*.tsbuildinfo

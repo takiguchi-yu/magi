@@ -25,13 +25,14 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 
 | パッケージ | 場所 | 中身 |
 | --- | --- | --- |
-| `@magi/core` | `packages/core` | 型・判定・採決・ユニットの定義。外部に依存しない（CLI・評価から使う） |
+| `@magi/core` | `packages/core` | 型・判定・採決・ユニットの定義。外部に依存しない（画面・CLI・評価から使う） |
 | `@magi/gemini` | `packages/gemini` | Gemini による採点役（`@google/genai`） |
 | `@magi/env` | `packages/env` | リポジトリ直下の `.env` を読む（CLI と評価が使う） |
 | `@magi/cli` | `apps/cli` | CLI |
 | `@magi/eval` | `apps/eval` | 動作確認と較正。議案は `apps/eval/cases/` |
+| `@magi/web` | `apps/web` | 画面（Next.js）。今は雛形で、`@magi/core` のユニットの定義を表示するだけ。Gemini は呼ばない |
 
-パッケージは `.ts` をそのまま公開し、ビルドの手順を持たない（Node はワークスペースのリンクを実体のパスに解決するので、`node_modules` の下の `.ts` を実行できない制限に当たらない）。依存の向きと型は [docs/architecture.md](docs/architecture.md) にある。
+画面（`@magi/web`）を除くパッケージは `.ts` をそのまま公開し、ビルドの手順を持たない（Node はワークスペースのリンクを実体のパスに解決するので、`node_modules` の下の `.ts` を実行できない制限に当たらない）。画面は Next.js がビルドし、`@magi/core` は `next.config.ts` の `transpilePackages` で取り込む。依存の向きと型は [docs/architecture.md](docs/architecture.md) にある。
 
 ## 環境
 
@@ -47,9 +48,10 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 | --- | --- |
 | `pnpm install` | 依存を入れる |
 | `pnpm test` | 全パッケージの単体テスト（API を呼ばない） |
-| `pnpm typecheck` | 型検査 |
+| `pnpm typecheck` | 型検査（画面は Next.js が作る型を `next typegen` で用意してから検査する） |
 | `pnpm lint` | Oxlint（型情報を使うルールを含む）。警告も失敗として扱う。`pnpm lint:fix` で自動修正 |
 | `pnpm format` | Oxfmt で整形する。`pnpm format:check` は確認だけ。Markdown は整形しない（表の列幅がそろえられて差分が読めなくなるため） |
+| `pnpm web` | 画面の開発サーバー（`apps/web` の `next dev`） |
 | `pnpm magi` | CLI（`apps/cli`）。pnpm の実行行は標準エラーに出るので、`--json` の出力はそのまま他のコマンドに渡せる |
 | `pnpm smoke` | 動作確認。`apps/eval/cases/smoke.json` の 4 件を 5 回ずつ採決し、予想の符号どおりかを数える。API は少なくとも 60 回呼ぶ（429 の再送と不正な出力の取り直しで増える）。終了コードは 0 が合格、1 が不合格、2 が実行失敗あり |
 | `pnpm calibrate` | 較正。`apps/eval/cases/calibration.json` の議案を 1 回ずつ採決し、ユニットごとの賛成率・予想との一致（κ）・ユニット間の相関・付帯条件の割合を出して、閾値を提案する。閾値は自動では変えない |
@@ -64,5 +66,6 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 ## 決まりごと
 
 - Oxlint・Oxfmt・oxlint-tsgolint は版を固定している（`^` を付けない）。Oxfmt は版ごとに整形の結果が少し変わるため。上げるときは、上げた後に `pnpm format` をかけ、整形の差分だけを別のコミットにする
+- pnpm 12 は既定で、公開から 1 日経っていない版を入れない（`minimumReleaseAge`。リポジトリでは設定していないので既定が効く）。画面を作ったときは除外を足さず、Next.js を 16.4.3 にした。16.4.4 は 2026-11-02 10:49Z の公開で、2026-11-03 10:49Z 以降なら入れられる
 - 依存の install スクリプトは、pnpm が承認か拒否を求める（決めないとインストールが止まる）。決めた結果は `pnpm-workspace.yaml` の `allowBuilds` にあり、理由はそのコメントに書いている
 - 較正用の議案（`apps/eval/cases/calibration.json`）と採決の記録（`apps/eval/results/`）は git に入れない。記録は実行のたびに増え、較正の議案は実際の判断を含みうるため

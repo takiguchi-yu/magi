@@ -42,15 +42,17 @@ graph TD
   CLI --> CORE["[5] @magi/core<br/>packages/core"]
   EV --> CORE
   G --> CORE
+  W["[6] @magi/web<br/>apps/web"] --> CORE
 ```
 
 - [1] `@magi/cli` は入口。採決と採点役を組み立てて、表示する
 - [2] `@magi/eval` は動作確認と較正。CLI を通さずに採決を直接呼ぶ
 - [3] `@magi/gemini` は採点役（`Scorer`）の Gemini による実装。`@google/genai` を使い、`@magi/core` の `QuotaExhausted` を値として使う
 - [4] `@magi/env` はリポジトリ直下の `.env` を読むだけ。CLI と評価が起動時に呼ぶ
-- [5] `@magi/core` は型・判定・採決・ユニットの定義。外部に依存しないので、後で足す画面（`apps/web`）からも使える
+- [5] `@magi/core` は型・判定・採決・ユニットの定義。外部に依存しないので、画面からも CLI からも使える
+- [6] `@magi/web` は画面（Next.js）。今は雛形で、`@magi/core` のユニットの定義を表示するだけ。画面から採決する呼び方は未定。API キーをブラウザに出さない形にする必要がある
 
-パッケージは `.ts` をそのまま公開し（`package.json` の `exports`）、ビルドの手順を持たない。パッケージの中の依存は次のとおり。
+画面（`@magi/web`）を除くパッケージは `.ts` をそのまま公開し（`package.json` の `exports`）、ビルドの手順を持たない。画面は Next.js がビルドし、`@magi/core` を `transpilePackages` で取り込む。パッケージの中の依存は次のとおり。
 
 | パッケージ | ファイル | 値として import するもの |
 | --- | --- | --- |

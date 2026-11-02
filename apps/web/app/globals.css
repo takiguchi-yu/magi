@@ -1,0 +1,6 @@
+/* 雛形の最小限のスタイル。見た目は画面の設計のときに決める */
+body {
+  margin: 0;
+  padding: 2rem;
+  font-family: system-ui, sans-serif;
+}

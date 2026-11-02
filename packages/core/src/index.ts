@@ -1,4 +1,4 @@
-// @magi/core の公開の入口。CLI・評価はここから import する。
+// @magi/core の公開の入口。画面・CLI・評価はここから import する。
 
 export * from "./council.ts";
 export * from "./judge.ts";
