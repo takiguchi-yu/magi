@@ -14,6 +14,7 @@ MAGI を開発する人向けの手引きです。使い方は [README.md](READM
 
 | 文書 | 中身 |
 | --- | --- |
+| [docs/architecture.md](docs/architecture.md) | 設計（システム構成、モジュールの依存、クラス図、採決の流れ、再送とモデルの切り替え、評価の仕組み） |
 | [GLOSSARY.md](GLOSSARY.md) | 用語（議案・判定・決議・付帯条件など） |
 | [docs/adr/](docs/adr/) | 戻しにくい判断とその理由（採点と判定を分けた理由など） |
 | [.scratch/phase1/](.scratch/phase1/) | 仕様（要件 R1〜）と作業の記録（動作確認・較正） |
