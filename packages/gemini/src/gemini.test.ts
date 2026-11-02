@@ -108,6 +108,7 @@ test("R26: サーバーが 60 秒を超える待ち時間を示したら、再�
     generate,
     models: ["m1"],
     sleep: async () => assert.fail("待ってはいけない"),
+    now: () => 0, // 待ち時間を完全一致で確かめるため、時刻を固定する
   });
   await assert.rejects(scorer(UNITS[0]!, "議案"), (error: unknown) => {
     assert.ok(error instanceof QuotaExhausted);
@@ -140,7 +141,12 @@ test("R28: 上限に達したモデルは以後呼ばず、次のモデルで採
 
 test("R29: すべてのモデルが上限なら QuotaExhausted を投げる", async () => {
   const generate = perModel({ a: [withRetryDelay(429, 600)], b: [withRetryDelay(429, 300)] });
-  const scorer = createGeminiScorer({ generate, models: ["a", "b"], sleep: async () => {} });
+  const scorer = createGeminiScorer({
+    generate,
+    models: ["a", "b"],
+    sleep: async () => {},
+    now: () => 0,
+  });
   await assert.rejects(scorer(UNITS[0]!, "議案"), (error: unknown) => {
     assert.ok(error instanceof QuotaExhausted);
     assert.equal(error.retryAfterMs, 300_000);
