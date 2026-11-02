@@ -1,5 +1,6 @@
 // ユニットの定義（価値軸・閾値・表示名）と、採点役に渡す指示文。
 // 価値軸の割り振りは GLOSSARY.md の LOGIC・GUARDIAN・VISIONARY の定義と一致させる。1 つの関心事は 1 ユニットだけが採点する。
+// 関心事は領域を問わない言葉で書く（技術の判断にも、仕事・暮らしの判断にも使うため）。
 
 import type { UnitId } from "./schema.ts";
 import { SCORE_MAX, SCORE_MIN } from "./schema.ts";
@@ -19,24 +20,24 @@ export const UNITS: readonly Unit[] = [
     id: "LOGIC",
     displayName: "MELCHIOR-1",
     threshold: 1,
-    concerns: ["工数・費用・計算資源に対する成果", "性能"],
+    concerns: ["費用・時間・労力に対する成果", "効率・性能（行動の直接の結果として得られるもの。将来の維持の負担が減ることは含めない）"],
   },
   {
     id: "GUARDIAN",
     displayName: "BALTHASAR-2",
     threshold: 1,
     concerns: [
-      "障害・データ消失・セキュリティ",
-      "撤退のしやすさ",
-      "負債・保守のしやすさ（将来の破綻を防ぐ）",
-      "開発者の心身の消耗（燃え尽き）",
+      "失敗・損失・危険",
+      "やり直しや撤退のしやすさ",
+      "長く続く負担（維持・手入れ・後始末の重さ。将来の破綻を防ぐ）",
+      "当事者の心身の消耗",
     ],
   },
   {
     id: "VISIONARY",
     displayName: "CASPER-3",
     threshold: 1,
-    concerns: ["開発者の熱量・探究心", "利用者の体験", "独自性", "停滞の打破"],
+    concerns: ["当事者の熱量・好奇心", "影響を受ける人の体験", "独自性", "停滞の打破"],
   },
 ];
 

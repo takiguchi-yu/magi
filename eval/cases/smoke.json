@@ -5,7 +5,7 @@
     "expected": {
       "LOGIC": "+",
       "GUARDIAN": "+",
-      "VISIONARY": "-"
+      "VISIONARY": "+"
     }
   },
   {
