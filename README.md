@@ -10,7 +10,7 @@
 
 ## 準備
 
-Node.js 24.2.0 以上が必要です。
+Node.js 24.2.0 以上が必要です。asdf を使っているなら、`asdf plugin add nodejs` のあと `asdf install` で `.tool-versions` の版が入ります。
 
 1. [Google AI Studio](https://aistudio.google.com/) で Gemini の API キーを発行する
 2. `.env.example` を `.env` にコピーし、`GEMINI_API_KEY=` の後ろにキーを書く（`.env` は git に入りません）

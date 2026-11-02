@@ -21,7 +21,8 @@ MAGI を開発する人向けの手引きです。使い方は [README.md](READM
 
 ## 環境
 
-- Node.js 24.2.0 以上（`.ts` の直接実行と `import.meta.main` を使うため）
+- Node.js は `.tool-versions` の版で開発・検証している。asdf なら `asdf plugin add nodejs` のあと `asdf install` で入る
+- `package.json` の `engines`（24.2.0 以上）は動く下限。`.ts` の直接実行と `import.meta.main` を使うため
 - `.env` はリポジトリ直下のものを、実行したディレクトリによらず読み込む。同じ名前の環境変数がシェルにあれば、空の値でもそちらを優先する（`.env` を使うなら `unset GEMINI_API_KEY`）
 
 ## コマンド
