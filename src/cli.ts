@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+
 import { convene, type Scorer } from "./council.ts";
 import { loadDotEnv } from "./env.ts";
 import { createGeminiScorer, geminiGenerate } from "./llm/gemini.ts";
@@ -85,7 +86,11 @@ export async function run(argv: readonly string[], deps: CliDeps): Promise<numbe
   }
 
   // R13・R12
-  deps.stdout(parsed.values.json ? JSON.stringify(resolution, null, 2) : formatResolution(resolution, deps.color));
+  deps.stdout(
+    parsed.values.json
+      ? JSON.stringify(resolution, null, 2)
+      : formatResolution(resolution, deps.color),
+  );
   return 0;
 }
 
@@ -99,16 +104,24 @@ function showNoticeOnce(deps: CliDeps): boolean {
   return true;
 }
 
-const ANSI = { reset: "\u001b[0m", bold: "\u001b[1m", red: "\u001b[31m", green: "\u001b[32m", dim: "\u001b[2m" };
+const ANSI = {
+  reset: "\u001b[0m",
+  bold: "\u001b[1m",
+  red: "\u001b[31m",
+  green: "\u001b[32m",
+  dim: "\u001b[2m",
+};
 
 export function formatResolution(resolution: Resolution, color: boolean): string {
-  const paint = (code: string, text: string): string => (color ? `${code}${text}${ANSI.reset}` : text);
+  const paint = (code: string, text: string): string =>
+    color ? `${code}${text}${ANSI.reset}` : text;
   const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
   const ruleLabel = resolution.voting_rule === "MAJORITY" ? "過半数" : "全会一致";
 
   const unitBlock = (unit: JudgedUnit): string => {
     const display = UNITS.find((u) => u.id === unit.id)?.displayName ?? unit.id;
-    const verdict = unit.verdict === "APPROVE" ? paint(ANSI.green, "賛成") : paint(ANSI.red, "反対");
+    const verdict =
+      unit.verdict === "APPROVE" ? paint(ANSI.green, "賛成") : paint(ANSI.red, "反対");
     const lines = [
       `${paint(ANSI.bold, display)} ${paint(ANSI.dim, `(${unit.id}${unit.model === undefined ? "" : ` / ${unit.model}`})`)}  採点 ${signed(unit.score)} / 閾値 ${signed(unit.threshold)}  ${verdict}`,
       `  理由: ${unit.reasoning}`,
@@ -118,7 +131,9 @@ export function formatResolution(resolution: Resolution, color: boolean): string
   };
 
   const passed = resolution.final_decision === "PASSED";
-  const decision = passed ? paint(ANSI.bold + ANSI.green, "可決") : paint(ANSI.bold + ANSI.red, "否決");
+  const decision = passed
+    ? paint(ANSI.bold + ANSI.green, "可決")
+    : paint(ANSI.bold + ANSI.red, "否決");
   const sections = [
     `議案: ${resolution.proposition}`,
     `採決規則: ${ruleLabel}`,
@@ -126,13 +141,17 @@ export function formatResolution(resolution: Resolution, color: boolean): string
     `決議: ${decision}`,
   ];
   if (resolution.user_conditions.length > 0) {
-    sections.push(`可決の付帯条件（あなたが履行する）:\n${resolution.user_conditions.map((c) => `  - ${c}`).join("\n")}`);
+    sections.push(
+      `可決の付帯条件（あなたが履行する）:\n${resolution.user_conditions.map((c) => `  - ${c}`).join("\n")}`,
+    );
   }
   return sections.join("\n\n");
 }
 
 export function defaultConfigDir(env: Record<string, string | undefined>): string {
-  return env["MAGI_CONFIG_DIR"] ?? join(env["XDG_CONFIG_HOME"] ?? join(homedir(), ".config"), "magi");
+  return (
+    env["MAGI_CONFIG_DIR"] ?? join(env["XDG_CONFIG_HOME"] ?? join(homedir(), ".config"), "magi")
+  );
 }
 
 if (import.meta.main) {

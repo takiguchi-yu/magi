@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { judgeUnit, resolve } from "./judge.ts";
 import type { JudgedUnit, VotingRule, UnitId, Verdict } from "./schema.ts";
 
-const report = (score: number, condition: string | null = null) => ({ score, reasoning: "理由", condition });
+const report = (score: number, condition: string | null = null) => ({
+  score,
+  reasoning: "理由",
+  condition,
+});
 
 const judged = (id: UnitId, verdict: Verdict, condition: string | null = null): JudgedUnit => ({
   id,
@@ -15,7 +20,9 @@ const judged = (id: UnitId, verdict: Verdict, condition: string | null = null): 
 });
 
 const withApprovals = (n: number): JudgedUnit[] =>
-  (["LOGIC", "GUARDIAN", "VISIONARY"] as const).map((id, i) => judged(id, i < n ? "APPROVE" : "DENY"));
+  (["LOGIC", "GUARDIAN", "VISIONARY"] as const).map((id, i) =>
+    judged(id, i < n ? "APPROVE" : "DENY"),
+  );
 
 test("R1: 採点が閾値ちょうどなら賛成、閾値より 1 小さければ反対", () => {
   assert.equal(judgeUnit("LOGIC", 1, report(1)).verdict, "APPROVE");
@@ -42,7 +49,12 @@ test("R2: 反対なら付帯条件を捨て、賛成なら残す", () => {
   assert.equal(judgeUnit("GUARDIAN", 1, report(3, "手順を用意する")).condition, "手順を用意する");
 });
 
-const table: { id: string; rule: VotingRule; approvals: number[]; decision: "PASSED" | "REJECTED" }[] = [
+const table: {
+  id: string;
+  rule: VotingRule;
+  approvals: number[];
+  decision: "PASSED" | "REJECTED";
+}[] = [
   { id: "T1", rule: "MAJORITY", approvals: [2, 3], decision: "PASSED" },
   { id: "T2", rule: "MAJORITY", approvals: [0, 1], decision: "REJECTED" },
   { id: "T3", rule: "UNANIMOUS", approvals: [3], decision: "PASSED" },
@@ -67,14 +79,22 @@ test("R4: 可決なら、賛成したユニットの付帯条件だけをユニ�
 });
 
 test("R5: 否決なら付帯条件は空", () => {
-  const units = [judged("LOGIC", "APPROVE", "条件"), judged("GUARDIAN", "DENY"), judged("VISIONARY", "DENY")];
+  const units = [
+    judged("LOGIC", "APPROVE", "条件"),
+    judged("GUARDIAN", "DENY"),
+    judged("VISIONARY", "DENY"),
+  ];
   assert.deepEqual(resolve("議案", "MAJORITY", units).user_conditions, []);
 });
 
 test("R20: 3 ユニットぶんでない、または識別名が重複していればエラー", () => {
   assert.throws(() => resolve("議案", "MAJORITY", withApprovals(3).slice(0, 2)));
   assert.throws(() =>
-    resolve("議案", "MAJORITY", [judged("LOGIC", "APPROVE"), judged("LOGIC", "APPROVE"), judged("VISIONARY", "DENY")]),
+    resolve("議案", "MAJORITY", [
+      judged("LOGIC", "APPROVE"),
+      judged("LOGIC", "APPROVE"),
+      judged("VISIONARY", "DENY"),
+    ]),
   );
 });
 
@@ -86,6 +106,9 @@ test("契約: resolve は引数の配列を変更しない", () => {
 });
 
 test("R30: 採点したモデル名があれば判定に引き継ぎ、無ければ項目を作らない", () => {
-  assert.equal(judgeUnit("LOGIC", 1, { ...report(2), model: "gemini-3.7-flash" }).model, "gemini-3.7-flash");
+  assert.equal(
+    judgeUnit("LOGIC", 1, { ...report(2), model: "gemini-3.7-flash" }).model,
+    "gemini-3.7-flash",
+  );
   assert.equal("model" in judgeUnit("LOGIC", 1, report(2)), false);
 });

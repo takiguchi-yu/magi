@@ -4,6 +4,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { convene, CouncilError, type Scorer } from "../council.ts";
 import { loadDotEnv } from "../env.ts";
 import { createGeminiScorer, geminiGenerate } from "../llm/gemini.ts";
@@ -92,7 +93,9 @@ export async function runSmoke(
         }
         continue;
       }
-      const allMatch = resolution.units.every((unit) => toSign(unit.verdict) === smokeCase.expected[unit.id]);
+      const allMatch = resolution.units.every(
+        (unit) => toSign(unit.verdict) === smokeCase.expected[unit.id],
+      );
       if (allMatch) hits++;
       onRun({ caseId: smokeCase.id, run, matched: allMatch, resolution });
       for (const unit of resolution.units) {
@@ -111,13 +114,15 @@ export async function runSmoke(
     conditionalApprovals,
     modelCounts,
     ...(aborted === undefined ? {} : { aborted }),
-    passed: aborted === undefined && results.length === cases.length && results.every((r) => r.passed),
+    passed:
+      aborted === undefined && results.length === cases.length && results.every((r) => r.passed),
   };
 }
 
 /** R19・R22・R27: 中断か実行失敗が 1 回でもあれば 2、不合格があれば 1、すべて合格なら 0。 */
 export function exitCodeFor(report: SmokeReport): number {
-  if (report.aborted !== undefined || report.cases.some((c) => c.errors.length > 0)) return EXIT_RUN_ERROR;
+  if (report.aborted !== undefined || report.cases.some((c) => c.errors.length > 0))
+    return EXIT_RUN_ERROR;
   return report.passed ? EXIT_PASSED : EXIT_FAILED;
 }
 
@@ -126,8 +131,14 @@ export function formatReport(report: SmokeReport): string {
     `${c.passed ? "合格" : "不合格"}  ${c.id}  予想どおり ${c.hits}/${c.runs}${c.errors.length > 0 ? `  実行失敗 ${c.errors.length}` : ""}`,
     ...c.errors.map((e) => `    失敗: ${e.replaceAll("\n", " / ")}`),
   ]);
-  const rate = report.approvals === 0 ? "-" : `${Math.round((report.conditionalApprovals / report.approvals) * 100)}%`;
-  lines.push("", `賛成のうち付帯条件付き: ${report.conditionalApprovals}/${report.approvals}（${rate}）`);
+  const rate =
+    report.approvals === 0
+      ? "-"
+      : `${Math.round((report.conditionalApprovals / report.approvals) * 100)}%`;
+  lines.push(
+    "",
+    `賛成のうち付帯条件付き: ${report.conditionalApprovals}/${report.approvals}（${rate}）`,
+  );
   const models = Object.entries(report.modelCounts).map(([m, n]) => `${m} ${n}`);
   if (models.length > 0) lines.push(`採点に使ったモデル: ${models.join(" / ")}`);
   if (report.aborted !== undefined) {
@@ -154,10 +165,13 @@ if (import.meta.main) {
     );
     process.exit(EXIT_RUN_ERROR);
   }
-  const path = process.argv[2] ?? fileURLToPath(new URL("../../eval/cases/smoke.json", import.meta.url));
+  const path =
+    process.argv[2] ?? fileURLToPath(new URL("../../eval/cases/smoke.json", import.meta.url));
   const cases = JSON.parse(readFileSync(path, "utf8")) as SmokeCase[];
   const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
-  const logPath = fileURLToPath(new URL(`../../eval/results/smoke-${stamp}.jsonl`, import.meta.url));
+  const logPath = fileURLToPath(
+    new URL(`../../eval/results/smoke-${stamp}.jsonl`, import.meta.url),
+  );
   mkdirSync(dirname(logPath), { recursive: true });
   const report = await runSmoke(
     cases,
@@ -167,7 +181,9 @@ if (import.meta.main) {
     REQUIRED_HITS,
     (record) => {
       appendFileSync(logPath, `${JSON.stringify(record)}\n`); // R25
-      console.error(`${record.caseId} #${record.run + 1}: ${record.error ? "実行失敗" : record.matched ? "予想どおり" : "外れ"}`);
+      console.error(
+        `${record.caseId} #${record.run + 1}: ${record.error ? "実行失敗" : record.matched ? "予想どおり" : "外れ"}`,
+      );
     },
   );
   console.log(formatReport(report));

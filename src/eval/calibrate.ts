@@ -4,6 +4,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+
 import type { Scorer } from "../council.ts";
 import { loadDotEnv } from "../env.ts";
 import { MIN_THRESHOLD } from "../judge.ts";
@@ -63,7 +64,11 @@ export interface CalibrationReport {
 
 const toSign = (score: number, threshold: number): Sign => (score >= threshold ? "+" : "-");
 
-function metricsAt(scores: readonly number[], expected: readonly Sign[], threshold: number): ThresholdMetrics {
+function metricsAt(
+  scores: readonly number[],
+  expected: readonly Sign[],
+  threshold: number,
+): ThresholdMetrics {
   const verdicts = scores.map((s) => toSign(s, threshold));
   return {
     threshold,
@@ -85,43 +90,53 @@ export function analyzeCalibration(
   const scoresOf = (id: UnitId): number[] =>
     judged.map((r) => r.resolution!.units.find((u) => u.id === id)!.score);
 
-  const unitMetrics = judged.length === 0 ? [] : units.map((unit): UnitMetrics => {
-    const scores = scoresOf(unit.id);
-    const expected = judged.map((r) => expectedOf.get(r.caseId)![unit.id]);
-    const current = metricsAt(scores, expected, unit.threshold);
-    let suggested: ThresholdMetrics | null = null;
-    for (let t = MIN_THRESHOLD; t <= SCORE_MAX; t++) {
-      const m = metricsAt(scores, expected, t);
-      if (m.approvalRate <= RATE_MAX) {
-        suggested = m;
-        break;
-      }
-    }
-    const tooLow = suggested !== null && suggested.approvalRate < RATE_MIN;
-    return {
-      id: unit.id,
-      current,
-      baseline: metricsAt(scores, expected, MIN_THRESHOLD),
-      inRange: current.approvalRate >= RATE_MIN && current.approvalRate <= RATE_MAX,
-      kappaPassed: current.kappa !== null && current.kappa >= KAPPA_PASS,
-      suggested,
-      ...(suggested === null
-        ? { note: `閾値を +${SCORE_MAX} にしても賛成率が ${RATE_MAX * 100}% を超える（価値軸か指示文を見直す）` }
-        : tooLow
-          ? { note: `閾値では ${RATE_MIN * 100}〜${RATE_MAX * 100}% に入らない（価値軸か指示文を見直す）` }
-          : {}),
-    };
-  });
+  const unitMetrics =
+    judged.length === 0
+      ? []
+      : units.map((unit): UnitMetrics => {
+          const scores = scoresOf(unit.id);
+          const expected = judged.map((r) => expectedOf.get(r.caseId)![unit.id]);
+          const current = metricsAt(scores, expected, unit.threshold);
+          let suggested: ThresholdMetrics | null = null;
+          for (let t = MIN_THRESHOLD; t <= SCORE_MAX; t++) {
+            const m = metricsAt(scores, expected, t);
+            if (m.approvalRate <= RATE_MAX) {
+              suggested = m;
+              break;
+            }
+          }
+          const tooLow = suggested !== null && suggested.approvalRate < RATE_MIN;
+          return {
+            id: unit.id,
+            current,
+            baseline: metricsAt(scores, expected, MIN_THRESHOLD),
+            inRange: current.approvalRate >= RATE_MIN && current.approvalRate <= RATE_MAX,
+            kappaPassed: current.kappa !== null && current.kappa >= KAPPA_PASS,
+            suggested,
+            ...(suggested === null
+              ? {
+                  note: `閾値を +${SCORE_MAX} にしても賛成率が ${RATE_MAX * 100}% を超える（価値軸か指示文を見直す）`,
+                }
+              : tooLow
+                ? {
+                    note: `閾値では ${RATE_MIN * 100}〜${RATE_MAX * 100}% に入らない（価値軸か指示文を見直す）`,
+                  }
+                : {}),
+          };
+        });
 
   const pairs: [UnitId, UnitId][] = [
     ["LOGIC", "GUARDIAN"],
     ["GUARDIAN", "VISIONARY"],
     ["LOGIC", "VISIONARY"],
   ];
-  const correlations = judged.length === 0 ? [] : pairs.map(([a, b]): Correlation => {
-    const r = pearson(scoresOf(a), scoresOf(b));
-    return { pair: [a, b], r, warn: r !== null && Math.abs(r) > CORRELATION_WARN };
-  });
+  const correlations =
+    judged.length === 0
+      ? []
+      : pairs.map(([a, b]): Correlation => {
+          const r = pearson(scoresOf(a), scoresOf(b));
+          return { pair: [a, b], r, warn: r !== null && Math.abs(r) > CORRELATION_WARN };
+        });
 
   let approvals = 0;
   let conditionalApprovals = 0;
@@ -139,7 +154,9 @@ export function analyzeCalibration(
   return {
     cases: cases.length,
     judged: judged.length,
-    failures: records.filter((r) => r.error !== undefined).map((r) => ({ caseId: r.caseId, error: r.error! })),
+    failures: records
+      .filter((r) => r.error !== undefined)
+      .map((r) => ({ caseId: r.caseId, error: r.error! })),
     ...(aborted === undefined ? {} : { aborted }),
     units: unitMetrics,
     correlations,
@@ -182,15 +199,21 @@ export type LoadResult = { ok: true; cases: SmokeCase[] } | { ok: false; message
 
 /** R11: 議案のファイルを読み、形を検査する。API を呼ぶ前に誤りを止めるため。 */
 export function loadCalibrationCases(path: string, units: readonly Unit[] = UNITS): LoadResult {
-  const fail = (reason: string): LoadResult => ({ ok: false, message: `${reason}\n\n${CASES_GUIDE}` });
+  const fail = (reason: string): LoadResult => ({
+    ok: false,
+    message: `${reason}\n\n${CASES_GUIDE}`,
+  });
   if (!existsSync(path)) return fail(`${path} がありません。`);
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
-    return fail(`${path} を JSON として読めません: ${error instanceof Error ? error.message : String(error)}`);
+    return fail(
+      `${path} を JSON として読めません: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
-  if (!Array.isArray(raw) || raw.length === 0) return fail("議案の配列が空か、配列になっていません。");
+  if (!Array.isArray(raw) || raw.length === 0)
+    return fail("議案の配列が空か、配列になっていません。");
   const seen = new Set<string>();
   for (const [i, item] of raw.entries()) {
     const c = item as Partial<SmokeCase> | null;
@@ -198,10 +221,14 @@ export function loadCalibrationCases(path: string, units: readonly Unit[] = UNIT
     if (typeof c?.id !== "string" || c.id === "") return fail(`${where}: id がありません。`);
     if (seen.has(c.id)) return fail(`${where}: id が重複しています。`);
     seen.add(c.id);
-    if (typeof c.proposition !== "string" || c.proposition.trim() === "") return fail(`${where}: 議案（proposition）がありません。`);
+    if (typeof c.proposition !== "string" || c.proposition.trim() === "")
+      return fail(`${where}: 議案（proposition）がありません。`);
     for (const unit of units) {
       const sign = (c.expected as Record<string, unknown> | undefined)?.[unit.id];
-      if (sign !== "+" && sign !== "-") return fail(`${where}: ${unit.id} の予想の符号が半角の "+" か "-" ではありません（${JSON.stringify(sign)}）。`);
+      if (sign !== "+" && sign !== "-")
+        return fail(
+          `${where}: ${unit.id} の予想の符号が半角の "+" か "-" ではありません（${JSON.stringify(sign)}）。`,
+        );
     }
   }
   return { ok: true, cases: raw as SmokeCase[] };
@@ -215,9 +242,13 @@ export function formatCalibration(report: CalibrationReport): string {
   const partial = isPartial(report);
   const lines = [`採決できた議案: ${report.judged}/${report.cases}`];
   if (partial) {
-    lines.push("※ 失敗か中断があったため、以下は一部の議案だけで計算した仮の値。閾値の提案は出さない。");
-    for (const f of report.failures) lines.push(`  失敗: ${f.caseId}: ${f.error.replaceAll("\n", " / ")}`);
-    if (report.aborted !== undefined) lines.push(`  中断: ${report.aborted.replaceAll("\n", " / ")}`);
+    lines.push(
+      "※ 失敗か中断があったため、以下は一部の議案だけで計算した仮の値。閾値の提案は出さない。",
+    );
+    for (const f of report.failures)
+      lines.push(`  失敗: ${f.caseId}: ${f.error.replaceAll("\n", " / ")}`);
+    if (report.aborted !== undefined)
+      lines.push(`  中断: ${report.aborted.replaceAll("\n", " / ")}`);
   }
   for (const u of report.units) {
     const c = u.current;
@@ -230,7 +261,9 @@ export function formatCalibration(report: CalibrationReport): string {
     );
     if (!partial && u.suggested !== null && u.suggested.threshold !== c.threshold) {
       const s = u.suggested;
-      lines.push(`  提案: 閾値 ${signed(s.threshold)} なら賛成率 ${pct(s.approvalRate)}、一致 ${pct(s.agreement)}、κ ${fmtKappa(s.kappa)}`);
+      lines.push(
+        `  提案: 閾値 ${signed(s.threshold)} なら賛成率 ${pct(s.approvalRate)}、一致 ${pct(s.agreement)}、κ ${fmtKappa(s.kappa)}`,
+      );
     }
     if (!partial && u.note !== undefined) lines.push(`  ${u.note}`);
   }
@@ -238,11 +271,16 @@ export function formatCalibration(report: CalibrationReport): string {
     lines.push("", "ユニット間の採点の相関");
     for (const c of report.correlations) {
       const r = c.r === null ? "計算できない" : c.r.toFixed(2);
-      lines.push(`  ${c.pair[0]} × ${c.pair[1]}: ${r}${c.warn ? `（絶対値が ${CORRELATION_WARN} を超える。価値軸の重なりを疑う）` : ""}`);
+      lines.push(
+        `  ${c.pair[0]} × ${c.pair[1]}: ${r}${c.warn ? `（絶対値が ${CORRELATION_WARN} を超える。価値軸の重なりを疑う）` : ""}`,
+      );
     }
   }
   const rate = report.approvals === 0 ? "-" : pct(report.conditionalApprovals / report.approvals);
-  lines.push("", `賛成のうち付帯条件付き: ${report.conditionalApprovals}/${report.approvals}（${rate}）`);
+  lines.push(
+    "",
+    `賛成のうち付帯条件付き: ${report.conditionalApprovals}/${report.approvals}（${rate}）`,
+  );
   const models = Object.entries(report.modelCounts);
   if (models.length > 0) {
     lines.push(
@@ -255,7 +293,8 @@ export function formatCalibration(report: CalibrationReport): string {
 
 if (import.meta.main) {
   loadDotEnv();
-  const path = process.argv[2] ?? fileURLToPath(new URL("../../eval/cases/calibration.json", import.meta.url));
+  const path =
+    process.argv[2] ?? fileURLToPath(new URL("../../eval/cases/calibration.json", import.meta.url));
   const loaded = loadCalibrationCases(path);
   if (!loaded.ok) {
     console.error(loaded.message);
@@ -263,16 +302,27 @@ if (import.meta.main) {
   }
   const apiKey = process.env["GEMINI_API_KEY"];
   if (apiKey === undefined || apiKey === "") {
-    console.error("環境変数 GEMINI_API_KEY がありません。リポジトリ直下の .env か環境変数に設定してください。");
+    console.error(
+      "環境変数 GEMINI_API_KEY がありません。リポジトリ直下の .env か環境変数に設定してください。",
+    );
     process.exit(2);
   }
   const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
-  const logPath = fileURLToPath(new URL(`../../eval/results/calibration-${stamp}.jsonl`, import.meta.url));
+  const logPath = fileURLToPath(
+    new URL(`../../eval/results/calibration-${stamp}.jsonl`, import.meta.url),
+  );
   mkdirSync(dirname(logPath), { recursive: true });
-  const report = await runCalibration(loaded.cases, createGeminiScorer({ generate: geminiGenerate(apiKey) }), UNITS, (record) => {
-    appendFileSync(logPath, `${JSON.stringify(record)}\n`);
-    console.error(`${record.caseId}: ${record.error ? `実行失敗（${record.error.split("\n").slice(-1)[0]}）` : "採決済み"}`);
-  });
+  const report = await runCalibration(
+    loaded.cases,
+    createGeminiScorer({ generate: geminiGenerate(apiKey) }),
+    UNITS,
+    (record) => {
+      appendFileSync(logPath, `${JSON.stringify(record)}\n`);
+      console.error(
+        `${record.caseId}: ${record.error ? `実行失敗（${record.error.split("\n").slice(-1)[0]}）` : "採決済み"}`,
+      );
+    },
+  );
   console.log(formatCalibration(report));
   console.log(`採決ごとの記録: ${logPath}`);
   process.exitCode = calibrationExitCode(report);

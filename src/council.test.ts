@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { convene, CouncilError, QuotaExhausted, type Scorer } from "./council.ts";
 import { UNITS, type Unit } from "./units.ts";
 
@@ -18,7 +19,11 @@ test("R8: 各ユニットの採点役には議案とそのユニットの定義�
 
 test("R8: 採点役の出力から判定と決議を出す", async () => {
   const scores: Record<string, number> = { LOGIC: 2, GUARDIAN: 0, VISIONARY: 3 };
-  const scorer: Scorer = async (unit: Unit) => ({ score: scores[unit.id]!, reasoning: "理由", condition: null });
+  const scorer: Scorer = async (unit: Unit) => ({
+    score: scores[unit.id]!,
+    reasoning: "理由",
+    condition: null,
+  });
   const resolution = await convene("議案", "MAJORITY", UNITS, scorer);
   assert.deepEqual(
     resolution.units.map((u) => [u.id, u.verdict]),
@@ -46,7 +51,10 @@ test("R9: 失敗の中身を CouncilError に持たせ、上限による失敗�
   };
   await assert.rejects(convene("議案", "MAJORITY", UNITS, scorer), (error: unknown) => {
     assert.ok(error instanceof CouncilError);
-    assert.deepEqual(error.failures.map((f) => f.unitId), ["VISIONARY"]);
+    assert.deepEqual(
+      error.failures.map((f) => f.unitId),
+      ["VISIONARY"],
+    );
     assert.equal(error.quotaExhausted, true);
     return true;
   });

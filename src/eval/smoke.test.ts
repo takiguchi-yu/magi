@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { QuotaExhausted, type Scorer } from "../council.ts";
+import { UNITS } from "../units.ts";
 import {
   EXIT_FAILED,
   EXIT_PASSED,
@@ -11,7 +13,6 @@ import {
   type RunRecord,
   type SmokeCase,
 } from "./smoke.ts";
-import { UNITS } from "../units.ts";
 
 const smokeCase: SmokeCase = {
   id: "c1",
@@ -77,7 +78,11 @@ test("R25: 採決ごとに、予想どおりだったかと決議（失敗なら
   const scorer: Scorer = async (unit) => {
     if (unit.id === "LOGIC") round++;
     if (round === 0 && unit.id === "GUARDIAN") throw new Error("503");
-    return { score: unit.id === "VISIONARY" ? (round === 2 ? 3 : 0) : 2, reasoning: `${unit.id} の理由`, condition: null };
+    return {
+      score: unit.id === "VISIONARY" ? (round === 2 ? 3 : 0) : 2,
+      reasoning: `${unit.id} の理由`,
+      condition: null,
+    };
   };
   const records: RunRecord[] = [];
   await runSmoke([smokeCase], scorer, UNITS, 3, 2, (record) => records.push(record));

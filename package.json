@@ -3,13 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "description": "3 つのユニットの採点から議案の可決・否決を言い切る CLI",
-  "type": "module",
-  "engines": {
-    "node": ">=24.2.0"
-  },
   "bin": {
     "magi": "src/cli.ts"
   },
+  "type": "module",
   "scripts": {
     "magi": "node src/cli.ts",
     "smoke": "node src/eval/smoke.ts",
@@ -30,5 +27,8 @@
     "oxlint": "1.90.0",
     "oxlint-tsgolint": "7.0.2005",
     "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=24.2.0"
   }
 }

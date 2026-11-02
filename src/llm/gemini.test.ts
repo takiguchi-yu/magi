@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { QuotaExhausted } from "../council.ts";
 import { InvalidUnitReport } from "../schema.ts";
 import { UNITS } from "../units.ts";
@@ -39,7 +40,11 @@ test("生成設定は 1 か所の定数を使い、ユニットごとの指示�
 test("R10: 429 なら待ち時間を倍にしながら再送する", async () => {
   const delays: number[] = [];
   const generate = fakeGenerate([rateLimited, rateLimited, ok]);
-  const scorer = createGeminiScorer({ generate, baseDelayMs: 100, sleep: async (ms) => void delays.push(ms) });
+  const scorer = createGeminiScorer({
+    generate,
+    baseDelayMs: 100,
+    sleep: async (ms) => void delays.push(ms),
+  });
   const report = await scorer(UNITS[0]!, "議案");
   assert.equal(report.score, 2);
   assert.deepEqual(delays, [100, 200]);
@@ -60,7 +65,10 @@ test("R10: 429 以外のエラーは再送しない", async () => {
 });
 
 test("R11: 出力が不正なら 1 回だけ取り直す", async () => {
-  const generate = fakeGenerate([JSON.stringify({ score: 9, reasoning: "理由", condition: "" }), ok]);
+  const generate = fakeGenerate([
+    JSON.stringify({ score: 9, reasoning: "理由", condition: "" }),
+    ok,
+  ]);
   const report = await createGeminiScorer({ generate })(UNITS[0]!, "議案");
   assert.equal(report.score, 2);
   assert.equal(generate.calls, 2);
@@ -73,7 +81,10 @@ test("R11: 取り直しても不正なら InvalidUnitReport を投げる", async
 });
 
 const withRetryDelay = (status: number, seconds: number) =>
-  Object.assign(new Error(`{"error":{"code":${status},"details":[{"retryDelay":"${seconds}s"}]}}`), { status });
+  Object.assign(
+    new Error(`{"error":{"code":${status},"details":[{"retryDelay":"${seconds}s"}]}}`),
+    { status },
+  );
 
 test("R10: 503（一時的な混雑）も再送する", async () => {
   const generate = fakeGenerate([Object.assign(new Error("high demand"), { status: 503 }), ok]);
@@ -85,13 +96,20 @@ test("R10: 503（一時的な混雑）も再送する", async () => {
 test("R10: サーバーが 60 秒以内の待ち時間を示したら、その時間だけ待って再送する", async () => {
   const delays: number[] = [];
   const generate = fakeGenerate([withRetryDelay(429, 3), ok]);
-  await createGeminiScorer({ generate, sleep: async (ms) => void delays.push(ms) })(UNITS[0]!, "議案");
+  await createGeminiScorer({ generate, sleep: async (ms) => void delays.push(ms) })(
+    UNITS[0]!,
+    "議案",
+  );
   assert.deepEqual(delays, [3000]);
 });
 
 test("R26: サーバーが 60 秒を超える待ち時間を示したら、再送せずに QuotaExhausted を投げる", async () => {
   const generate = fakeGenerate([withRetryDelay(429, 28600)]);
-  const scorer = createGeminiScorer({ generate, models: ["m1"], sleep: async () => assert.fail("待ってはいけない") });
+  const scorer = createGeminiScorer({
+    generate,
+    models: ["m1"],
+    sleep: async () => assert.fail("待ってはいけない"),
+  });
   await assert.rejects(scorer(UNITS[0]!, "議案"), (error: unknown) => {
     assert.ok(error instanceof QuotaExhausted);
     assert.equal(error.retryAfterMs, 28_600_000);
@@ -134,20 +152,31 @@ test("R29: すべてのモデルが上限なら QuotaExhausted を投げる", as
 
 test("R28: 上限以外のエラーでは次のモデルに移らない", async () => {
   const generate = perModel({ a: [new Error("500")], b: [ok] });
-  await assert.rejects(createGeminiScorer({ generate, models: ["a", "b"] })(UNITS[0]!, "議案"), /500/);
+  await assert.rejects(
+    createGeminiScorer({ generate, models: ["a", "b"] })(UNITS[0]!, "議案"),
+    /500/,
+  );
   assert.deepEqual(generate.models, ["a"]);
 });
 
 test("R30: 採点したモデル名を採点結果に残す", async () => {
   const generate = perModel({ a: [withRetryDelay(429, 28600)], b: [ok] });
-  const report = await createGeminiScorer({ generate, models: ["a", "b"], sleep: async () => {} })(UNITS[0]!, "議案");
+  const report = await createGeminiScorer({ generate, models: ["a", "b"], sleep: async () => {} })(
+    UNITS[0]!,
+    "議案",
+  );
   assert.equal(report.model, "b");
 });
 
 test("R26: 402（前払いクレジット切れ）は再送せずに QuotaExhausted を投げ、全モデルなら請求設定を案内する", async () => {
-  const credits = () => Object.assign(new Error("Your prepayment credits are depleted"), { status: 402 });
+  const credits = () =>
+    Object.assign(new Error("Your prepayment credits are depleted"), { status: 402 });
   const generate = perModel({ a: [credits()], b: [credits()] });
-  const scorer = createGeminiScorer({ generate, models: ["a", "b"], sleep: async () => assert.fail("待ってはいけない") });
+  const scorer = createGeminiScorer({
+    generate,
+    models: ["a", "b"],
+    sleep: async () => assert.fail("待ってはいけない"),
+  });
   await assert.rejects(scorer(UNITS[0]!, "議案"), (error: unknown) => {
     assert.ok(error instanceof QuotaExhausted);
     assert.equal(error.retryAfterMs, Number.POSITIVE_INFINITY);
@@ -160,7 +189,12 @@ test("R26: 402（前払いクレジット切れ）は再送せずに QuotaExhaus
 test("R28: 待ち時間が過ぎたモデルは、また先に試す", async () => {
   let clock = 0;
   const generate = perModel({ a: [withRetryDelay(429, 120), ok], b: [ok] });
-  const scorer = createGeminiScorer({ generate, models: ["a", "b"], sleep: async () => {}, now: () => clock });
+  const scorer = createGeminiScorer({
+    generate,
+    models: ["a", "b"],
+    sleep: async () => {},
+    now: () => clock,
+  });
   await scorer(UNITS[0]!, "議案"); // a は 120 秒使えない → b
   clock = 121_000;
   await scorer(UNITS[0]!, "議案"); // 待ち時間が過ぎたので a に戻る

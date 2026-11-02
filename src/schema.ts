@@ -59,8 +59,16 @@ export function parseUnitReport(raw: unknown): UnitReport {
     throw new InvalidUnitReport("出力がオブジェクトではない", raw);
   }
   const { score, reasoning, condition } = raw as Record<string, unknown>;
-  if (typeof score !== "number" || !Number.isInteger(score) || score < SCORE_MIN || score > SCORE_MAX) {
-    throw new InvalidUnitReport(`採点が ${SCORE_MIN}〜${SCORE_MAX} の整数ではない: ${String(score)}`, raw);
+  if (
+    typeof score !== "number" ||
+    !Number.isInteger(score) ||
+    score < SCORE_MIN ||
+    score > SCORE_MAX
+  ) {
+    throw new InvalidUnitReport(
+      `採点が ${SCORE_MIN}〜${SCORE_MAX} の整数ではない: ${String(score)}`,
+      raw,
+    );
   }
   if (typeof reasoning !== "string") {
     throw new InvalidUnitReport("理由が文字列ではない", raw);

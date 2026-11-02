@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+
 import { NOTICE_MARKER, PRIVACY_NOTICE, run, type CliDeps } from "./cli.ts";
 import type { Scorer } from "./council.ts";
 
@@ -43,7 +44,17 @@ test("R12: 各ユニットの採点・判定・理由・付帯条件と決議を
   const h = harness();
   assert.equal(await run(["自作処理を置き換える"], h.deps), 0);
   const text = h.out.join("\n");
-  for (const expected of ["MELCHIOR-1", "BALTHASAR-2", "CASPER-3", "VISIONARY / gemini-3.6-flash", "採点 +2", "反対", "GUARDIAN の理由", "決議: 可決", "切り戻し手順を用意する"]) {
+  for (const expected of [
+    "MELCHIOR-1",
+    "BALTHASAR-2",
+    "CASPER-3",
+    "VISIONARY / gemini-3.6-flash",
+    "採点 +2",
+    "反対",
+    "GUARDIAN の理由",
+    "決議: 可決",
+    "切り戻し手順を用意する",
+  ]) {
     assert.ok(text.includes(expected), expected);
   }
 });

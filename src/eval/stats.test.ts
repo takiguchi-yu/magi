@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { cohenKappa, pearson } from "./stats.ts";
 
 test("R3: κ は偶然の一致を差し引く（一致 75%・偶然 50% なら 0.5）", () => {

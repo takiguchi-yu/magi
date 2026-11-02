@@ -43,7 +43,9 @@ export async function convene(
 ): Promise<Resolution> {
   const results = await Promise.allSettled(units.map((unit) => scorer(unit, proposition)));
   const failures = results.flatMap((result, index) =>
-    result.status === "rejected" ? [{ unitId: units[index]!.id, error: result.reason as unknown }] : [],
+    result.status === "rejected"
+      ? [{ unitId: units[index]!.id, error: result.reason as unknown }]
+      : [],
   );
   if (failures.length > 0) throw new CouncilError(failures);
   const judged = results.map((result, index) => {

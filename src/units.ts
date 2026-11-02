@@ -20,7 +20,10 @@ export const UNITS: readonly Unit[] = [
     id: "LOGIC",
     displayName: "MELCHIOR-1",
     threshold: 1,
-    concerns: ["費用・時間・労力に対する成果", "効率・性能（行動の直接の結果として得られるもの。将来の維持の負担が減ることは含めない）"],
+    concerns: [
+      "費用・時間・労力に対する成果",
+      "効率・性能（行動の直接の結果として得られるもの。将来の維持の負担が減ることは含めない）",
+    ],
   },
   {
     id: "GUARDIAN",

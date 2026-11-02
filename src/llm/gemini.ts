@@ -1,8 +1,14 @@
 // Gemini による採点役。モデルと生成設定はここ 1 か所で定義し、CLI と試験で共有する。
 
 import { GoogleGenAI } from "@google/genai";
+
 import { QuotaExhausted, type Scorer } from "../council.ts";
-import { InvalidUnitReport, parseUnitReport, UNIT_REPORT_JSON_SCHEMA, type UnitReport } from "../schema.ts";
+import {
+  InvalidUnitReport,
+  parseUnitReport,
+  UNIT_REPORT_JSON_SCHEMA,
+  type UnitReport,
+} from "../schema.ts";
 import { buildSystemInstruction, buildUserPrompt, type Unit } from "../units.ts";
 
 /**
@@ -10,7 +16,11 @@ import { buildSystemInstruction, buildUserPrompt, type Unit } from "../units.ts"
  * （2026-11-02 の 429 の本文で確認）。3.8 と 3.6 は pricing の無料枠の一覧にある。3.7 は API のモデル一覧にあるが、
  * 無料枠の一覧には無い（https://ai.google.dev/gemini-api/docs/pricing 2026-10-30 時点）。
  */
-export const MODELS: readonly string[] = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash"];
+export const MODELS: readonly string[] = [
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
+  "gemini-3.6-flash",
+];
 
 /** 本番と試験で共有する生成設定。温度などは指定せず、モデルの既定値を使う。 */
 export const GENERATION_CONFIG = {
@@ -45,10 +55,18 @@ export interface GeminiScorerOptions {
   now?: () => number;
 }
 
-const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const defaultSleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 export function createGeminiScorer(options: GeminiScorerOptions): Scorer {
-  const { generate, models = MODELS, maxRetries = 5, baseDelayMs = 2000, sleep = defaultSleep, now = Date.now } = options;
+  const {
+    generate,
+    models = MODELS,
+    maxRetries = 5,
+    baseDelayMs = 2000,
+    sleep = defaultSleep,
+    now = Date.now,
+  } = options;
   /** 使えなくなったモデルと、再び試してよい時刻（R28）。402 は時刻が無限大なので戻らない。 */
   const exhausted = new Map<string, { until: number; error: QuotaExhausted }>();
 
@@ -60,13 +78,19 @@ export function createGeminiScorer(options: GeminiScorerOptions): Scorer {
       } catch (error) {
         if (statusOf(error) === 402) {
           // R26: 前払いクレジットが尽きた。待っても直らない
-          throw new QuotaExhausted("前払いクレジットが尽きた（402）。AI Studio でクレジットを足すまで再送できない", Number.POSITIVE_INFINITY);
+          throw new QuotaExhausted(
+            "前払いクレジットが尽きた（402）。AI Studio でクレジットを足すまで再送できない",
+            Number.POSITIVE_INFINITY,
+          );
         }
         if (!isRetryable(error)) throw error;
         const serverDelay = serverRetryDelayMs(error);
         if (serverDelay !== undefined && serverDelay > MAX_SERVER_WAIT_MS) {
           const minutes = Math.ceil(serverDelay / 60_000);
-          throw new QuotaExhausted(`API の上限に達した（1 日の上限など）。${minutes} 分後まで再送できない`, serverDelay);
+          throw new QuotaExhausted(
+            `API の上限に達した（1 日の上限など）。${minutes} 分後まで再送できない`,
+            serverDelay,
+          );
         }
         if (attempt >= maxRetries) throw error;
         await sleep(serverDelay ?? baseDelayMs * 2 ** attempt);
@@ -106,7 +130,10 @@ export function createGeminiScorer(options: GeminiScorerOptions): Scorer {
     const until = Number.isFinite(soonest)
       ? `${Math.ceil(soonest / 60_000)} 分後まで再送できない`
       : "請求設定かクレジットを確かめるまで再送できない";
-    throw new QuotaExhausted(`すべてのモデル（${models.join("・")}）が使えない（上限かクレジット切れ）。${until}`, soonest);
+    throw new QuotaExhausted(
+      `すべてのモデル（${models.join("・")}）が使えない（上限かクレジット切れ）。${until}`,
+      soonest,
+    );
   };
 }
 
@@ -128,7 +155,9 @@ const RETRYABLE_STATUSES: ReadonlySet<unknown> = new Set([429, 503]);
 export const MAX_SERVER_WAIT_MS = 60_000;
 
 function statusOf(error: unknown): unknown {
-  return typeof error === "object" && error !== null ? (error as { status?: unknown }).status : undefined;
+  return typeof error === "object" && error !== null
+    ? (error as { status?: unknown }).status
+    : undefined;
 }
 
 function isRetryable(error: unknown): boolean {

@@ -7,7 +7,8 @@ export type Sign = "+" | "-";
  * 両方が同じ 1 つの符号だけで偶然の一致が 1 になると定まらないので、null を返す（較正 R4）。
  */
 export function cohenKappa(a: readonly Sign[], b: readonly Sign[]): number | null {
-  if (a.length !== b.length || a.length === 0) throw new Error("κ には同じ長さで 1 件以上の符号の列が要る");
+  if (a.length !== b.length || a.length === 0)
+    throw new Error("κ には同じ長さで 1 件以上の符号の列が要る");
   const n = a.length;
   const observed = a.filter((sign, i) => sign === b[i]).length / n;
   const pa = a.filter((sign) => sign === "+").length / n;
@@ -19,7 +20,8 @@ export function cohenKappa(a: readonly Sign[], b: readonly Sign[]): number | nul
 
 /** ピアソンの相関係数。どちらかの分散が 0 なら定まらないので null を返す（較正 R7）。 */
 export function pearson(x: readonly number[], y: readonly number[]): number | null {
-  if (x.length !== y.length || x.length === 0) throw new Error("相関には同じ長さで 1 件以上の数の列が要る");
+  if (x.length !== y.length || x.length === 0)
+    throw new Error("相関には同じ長さで 1 件以上の数の列が要る");
   const n = x.length;
   const mx = x.reduce((sum, v) => sum + v, 0) / n;
   const my = y.reduce((sum, v) => sum + v, 0) / n;

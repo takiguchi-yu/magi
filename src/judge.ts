@@ -31,7 +31,11 @@ export function decide(rule: VotingRule, approvals: number, total: number): Deci
 const UNIT_COUNT = 3;
 
 /** R3〜R5・R20: 3 ユニットの判定を集計して決議にする。 */
-export function resolve(proposition: string, rule: VotingRule, judged: readonly JudgedUnit[]): Resolution {
+export function resolve(
+  proposition: string,
+  rule: VotingRule,
+  judged: readonly JudgedUnit[],
+): Resolution {
   const ids = new Set(judged.map((unit) => unit.id));
   if (judged.length !== UNIT_COUNT || ids.size !== UNIT_COUNT) {
     throw new Error(`判定は ${UNIT_COUNT} ユニットぶん、識別名の重複なしで渡す必要がある`);
@@ -40,7 +44,9 @@ export function resolve(proposition: string, rule: VotingRule, judged: readonly 
   const decision = decide(rule, approvals, judged.length);
   const userConditions =
     decision === "PASSED"
-      ? judged.flatMap((unit) => (unit.verdict === "APPROVE" && unit.condition !== null ? [unit.condition] : []))
+      ? judged.flatMap((unit) =>
+          unit.verdict === "APPROVE" && unit.condition !== null ? [unit.condition] : [],
+        )
       : [];
   return {
     proposition,
