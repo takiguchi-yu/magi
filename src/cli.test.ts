@@ -15,6 +15,7 @@ const fakeScorer: Scorer = async (unit) => ({
   score: scores[unit.id]!.score,
   reasoning: `${unit.id} の理由`,
   condition: scores[unit.id]!.condition || null,
+  model: unit.id === "VISIONARY" ? "gemini-3.6-flash" : "gemini-3.8-flash",
 });
 
 /** noticeShown が true（既定）なら、初回の注意を表示済みの状態から始める。 */
@@ -42,7 +43,7 @@ test("R12: 各ユニットの採点・判定・理由・付帯条件と決議を
   const h = harness();
   assert.equal(await run(["自作処理を置き換える"], h.deps), 0);
   const text = h.out.join("\n");
-  for (const expected of ["MELCHIOR-1", "BALTHASAR-2", "CASPER-3", "採点 +2", "反対", "GUARDIAN の理由", "決議: 可決", "切り戻し手順を用意する"]) {
+  for (const expected of ["MELCHIOR-1", "BALTHASAR-2", "CASPER-3", "VISIONARY / gemini-3.6-flash", "採点 +2", "反対", "GUARDIAN の理由", "決議: 可決", "切り戻し手順を用意する"]) {
     assert.ok(text.includes(expected), expected);
   }
 });
@@ -53,6 +54,7 @@ test("R13: --json なら標準出力は決議の JSON だけ", async () => {
   assert.equal(h.out.length, 1);
   const parsed = JSON.parse(h.out[0]!);
   assert.equal(parsed.final_decision, "PASSED");
+  assert.equal(parsed.units[2].model, "gemini-3.6-flash"); // R30
   assert.deepEqual(parsed.user_conditions, ["切り戻し手順を用意する"]);
 });
 

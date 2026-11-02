@@ -84,3 +84,8 @@ test("契約: resolve は引数の配列を変更しない", () => {
   resolve("議案", "MAJORITY", units);
   assert.deepEqual(units, snapshot);
 });
+
+test("R30: 採点したモデル名があれば判定に引き継ぎ、無ければ項目を作らない", () => {
+  assert.equal(judgeUnit("LOGIC", 1, { ...report(2), model: "gemini-3.7-flash" }).model, "gemini-3.7-flash");
+  assert.equal("model" in judgeUnit("LOGIC", 1, report(2)), false);
+});

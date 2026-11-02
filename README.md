@@ -8,11 +8,13 @@
 | GUARDIAN（BALTHASAR-2） | 障害・データ消失・セキュリティ、撤退のしやすさ、負債・保守のしやすさ、開発者の心身の消耗 |
 | VISIONARY（CASPER-3） | 開発者の熱量・探究心、利用者の体験、独自性、停滞の打破 |
 
-各ユニットは、自分の価値軸が現状維持と比べてどれだけ良くなるかを −5〜+5 で採点します。採点が閾値（初期値 +1）以上なら賛成で、決議は過半数（`--unanimous` なら全会一致）で決まります。用語は [GLOSSARY.md](GLOSSARY.md)、この仕組みにした理由は [ADR 0001](docs/adr/0001-score-own-axis-and-threshold-in-code.md) にあります。
+各ユニットは、自分の価値軸が現状維持と比べてどれだけ良くなるかを −5〜+5 で採点します。採点には Gemini を使い、`gemini-3.8-flash` が 1 日の上限に達したら `gemini-3.7-flash`、`gemini-3.6-flash` の順に切り替えます。どのモデルが採点したかは結果に表示されます。採点が閾値（初期値 +1）以上なら賛成で、決議は過半数（`--unanimous` なら全会一致）で決まります。用語は [GLOSSARY.md](GLOSSARY.md)、この仕組みにした理由は [ADR 0001](docs/adr/0001-score-own-axis-and-threshold-in-code.md) にあります。
 
 ## 議案に書いてはいけないもの
 
-MAGI は Gemini API の無料枠を使います。無料枠では、送った議案が Google の製品改善に使われ、人のレビュアーが読むことがあります（[Gemini API 追加利用規約](https://ai.google.dev/gemini-api/terms)）。
+MAGI は議案を Gemini API に送ります。無料枠では、送った議案が Google の製品改善に使われ、人のレビュアーが読むことがあります（[Gemini API 追加利用規約](https://ai.google.dev/gemini-api/terms)）。有料（請求設定あり）で使う場合も、同じ書き方を続けてください。
+
+無料枠の上限はモデルごとに 1 日 20 リクエストです（2026-11-02 の 429 の本文で確認）。動作確認は 1 回で 75 リクエスト以上呼ぶので、無料枠では 1 日で終わりません。`gemini-3.7-flash` は[料金ページ](https://ai.google.dev/gemini-api/docs/pricing)の無料枠の一覧に載っていません。
 
 - 個人情報・機密・固有名・金額・社名は書かない
 - 「個人アプリの通知処理をキューに置き換える」程度の粒度で書く
@@ -22,8 +24,10 @@ MAGI は Gemini API の無料枠を使います。無料枠では、送った議
 Node.js 24.2.0 以上が要ります（`.ts` の直接実行と `import.meta.main` を使うため）。
 
 1. [Google AI Studio](https://aistudio.google.com/) で API キーを発行する
-2. 環境変数 `GEMINI_API_KEY` に設定する
+2. `.env.example` を `.env` にコピーし、`GEMINI_API_KEY=` の後ろにキーを書く（`.env` は git に入らない）
 3. 依存を入れる: `npm install`
+
+`.env` はリポジトリ直下のものを、実行したディレクトリによらず読み込みます。同じ名前の環境変数がシェルに設定されていれば、空の値でもそちらを優先します。`.env` のキーを使うなら、シェルで `unset GEMINI_API_KEY` してください。
 
 ## 使い方
 

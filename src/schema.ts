@@ -13,6 +13,8 @@ export interface UnitReport {
   score: number;
   reasoning: string;
   condition: string | null;
+  /** 採点したモデル。採点役が分かる場合だけ入る（R30）。 */
+  model?: string;
 }
 
 /** 採点に閾値を当てて判定したユニット。 */

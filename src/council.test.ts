@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convene, type Scorer } from "./council.ts";
+import { convene, CouncilError, QuotaExhausted, type Scorer } from "./council.ts";
 import { UNITS, type Unit } from "./units.ts";
 
 test("R8: 各ユニットの採点役には議案とそのユニットの定義だけを渡す", async () => {
@@ -37,4 +37,17 @@ test("R9: 1 ユニットでも採点に失敗したら、そのユニット名�
     return { score: 2, reasoning: "理由", condition: null };
   };
   await assert.rejects(convene("議案", "MAJORITY", UNITS, scorer), /GUARDIAN: 通信エラー/);
+});
+
+test("R9: 失敗の中身を CouncilError に持たせ、上限による失敗かを見分けられる", async () => {
+  const scorer: Scorer = async (unit) => {
+    if (unit.id === "VISIONARY") throw new QuotaExhausted("上限", 1000);
+    return { score: 2, reasoning: "理由", condition: null };
+  };
+  await assert.rejects(convene("議案", "MAJORITY", UNITS, scorer), (error: unknown) => {
+    assert.ok(error instanceof CouncilError);
+    assert.deepEqual(error.failures.map((f) => f.unitId), ["VISIONARY"]);
+    assert.equal(error.quotaExhausted, true);
+    return true;
+  });
 });

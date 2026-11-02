@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { convene, type Scorer } from "./council.ts";
+import { loadDotEnv } from "./env.ts";
 import { createGeminiScorer, geminiGenerate } from "./llm/gemini.ts";
 import type { JudgedUnit, Resolution } from "./schema.ts";
 import { UNITS } from "./units.ts";
@@ -16,7 +17,7 @@ export const USAGE = `使い方: magi [--json] [--unanimous] <議案>
   --json        決議を JSON だけで出す
   --unanimous   全会一致で採決する（既定は過半数）`;
 
-export const PRIVACY_NOTICE = `【注意】MAGI は Gemini API の無料枠を使います。送った議案は Google の製品改善に使われ、人が読むこともあります。
+export const PRIVACY_NOTICE = `【注意】MAGI は議案を Gemini API に送ります。無料枠では、送った議案が Google の製品改善に使われ、人が読むこともあります。
 議案には個人情報・機密・固有名・金額・社名を書かないでください（この注意は初回だけ表示します）。`;
 
 /** 初回の注意を表示した印のファイル名。 */
@@ -67,7 +68,10 @@ export async function run(argv: readonly string[], deps: CliDeps): Promise<numbe
   const apiKey = deps.env["GEMINI_API_KEY"];
   if (apiKey === undefined || apiKey === "") {
     // R16
-    deps.stderr("環境変数 GEMINI_API_KEY がありません。Google AI Studio で API キーを発行して設定してください。");
+    deps.stderr(
+      "環境変数 GEMINI_API_KEY がありません。Google AI Studio で API キーを発行し、リポジトリ直下の .env か環境変数に設定してください。\n" +
+        "シェルに空の GEMINI_API_KEY があると .env より優先されます（unset GEMINI_API_KEY で外せます）。",
+    );
     return 1;
   }
 
@@ -106,7 +110,7 @@ export function formatResolution(resolution: Resolution, color: boolean): string
     const display = UNITS.find((u) => u.id === unit.id)?.displayName ?? unit.id;
     const verdict = unit.verdict === "APPROVE" ? paint(ANSI.green, "賛成") : paint(ANSI.red, "反対");
     const lines = [
-      `${paint(ANSI.bold, display)} ${paint(ANSI.dim, `(${unit.id})`)}  採点 ${signed(unit.score)} / 閾値 ${signed(unit.threshold)}  ${verdict}`,
+      `${paint(ANSI.bold, display)} ${paint(ANSI.dim, `(${unit.id}${unit.model === undefined ? "" : ` / ${unit.model}`})`)}  採点 ${signed(unit.score)} / 閾値 ${signed(unit.threshold)}  ${verdict}`,
       `  理由: ${unit.reasoning}`,
     ];
     if (unit.condition !== null) lines.push(`  付帯条件: ${unit.condition}`);
@@ -132,6 +136,7 @@ export function defaultConfigDir(env: Record<string, string | undefined>): strin
 }
 
 if (import.meta.main) {
+  loadDotEnv(); // R23
   const code = await run(process.argv.slice(2), {
     env: process.env,
     stdout: (text) => process.stdout.write(`${text}\n`),

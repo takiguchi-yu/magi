@@ -18,6 +18,7 @@ export function judgeUnit(id: UnitId, threshold: number, report: UnitReport): Ju
     reasoning: report.reasoning,
     condition: verdict === "APPROVE" ? report.condition : null,
     verdict,
+    ...(report.model === undefined ? {} : { model: report.model }), // R30
   };
 }
 

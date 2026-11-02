@@ -1,11 +1,13 @@
 // 動作確認。素の文で書いた議案を 5 回ずつ採決し、ユーザーが付けた予想の符号どおりに判定されるかを数える。
 // プロンプトの良し悪しは測らない（それは較正の 20 件で測る）。
 
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { convene, type Scorer } from "../council.ts";
+import { convene, CouncilError, type Scorer } from "../council.ts";
+import { loadDotEnv } from "../env.ts";
 import { createGeminiScorer, geminiGenerate } from "../llm/gemini.ts";
-import type { UnitId, Verdict } from "../schema.ts";
+import type { Resolution, UnitId, Verdict } from "../schema.ts";
 import { UNITS, type Unit } from "../units.ts";
 
 export type ExpectedSign = "+" | "-";
@@ -30,7 +32,20 @@ export interface SmokeReport {
   cases: CaseResult[];
   approvals: number;
   conditionalApprovals: number;
+  /** ユニットの採点に使ったモデルごとの回数（R31）。モデルが混ざった回を見分けるため。 */
+  modelCounts: Record<string, number>;
+  /** API の上限で中断したときの理由（R27）。 */
+  aborted?: string;
   passed: boolean;
+}
+
+/** 採決 1 回ぶんの記録。外れた回の理由を後から読むために使う（R25）。 */
+export interface RunRecord {
+  caseId: string;
+  run: number;
+  matched: boolean;
+  resolution?: Resolution;
+  error?: string;
 }
 
 export const RUNS_PER_CASE = 5;
@@ -50,37 +65,59 @@ export async function runSmoke(
   units: readonly Unit[] = UNITS,
   runs: number = RUNS_PER_CASE,
   requiredHits: number = REQUIRED_HITS,
+  onRun: (record: RunRecord) => void = () => {},
 ): Promise<SmokeReport> {
   const results: CaseResult[] = [];
   let approvals = 0;
   let conditionalApprovals = 0;
+  const modelCounts: Record<string, number> = {};
+  let aborted: string | undefined;
   for (const smokeCase of cases) {
+    if (aborted !== undefined) break;
     let hits = 0;
+    let attempted = 0;
     const errors: string[] = [];
     for (let run = 0; run < runs; run++) {
+      attempted++;
       let resolution;
       try {
         resolution = await convene(smokeCase.proposition, "MAJORITY", units, scorer);
       } catch (error) {
-        errors.push(error instanceof Error ? error.message : String(error));
+        const message = error instanceof Error ? error.message : String(error);
+        errors.push(message);
+        onRun({ caseId: smokeCase.id, run, matched: false, error: message });
+        if (error instanceof CouncilError && error.quotaExhausted) {
+          aborted = message; // R27: 上限なら残りの採決は全部失敗するので止める
+          break;
+        }
         continue;
       }
       const allMatch = resolution.units.every((unit) => toSign(unit.verdict) === smokeCase.expected[unit.id]);
       if (allMatch) hits++;
+      onRun({ caseId: smokeCase.id, run, matched: allMatch, resolution });
       for (const unit of resolution.units) {
+        const model = unit.model ?? "不明";
+        modelCounts[model] = (modelCounts[model] ?? 0) + 1;
         if (unit.verdict !== "APPROVE") continue;
         approvals++;
         if (unit.condition !== null) conditionalApprovals++;
       }
     }
-    results.push({ id: smokeCase.id, hits, runs, errors, passed: hits >= requiredHits });
+    results.push({ id: smokeCase.id, hits, runs: attempted, errors, passed: hits >= requiredHits });
   }
-  return { cases: results, approvals, conditionalApprovals, passed: results.every((r) => r.passed) };
+  return {
+    cases: results,
+    approvals,
+    conditionalApprovals,
+    modelCounts,
+    ...(aborted === undefined ? {} : { aborted }),
+    passed: aborted === undefined && results.length === cases.length && results.every((r) => r.passed),
+  };
 }
 
-/** R19・R22: 実行失敗が 1 回でもあれば 2、不合格があれば 1、すべて合格なら 0。 */
+/** R19・R22・R27: 中断か実行失敗が 1 回でもあれば 2、不合格があれば 1、すべて合格なら 0。 */
 export function exitCodeFor(report: SmokeReport): number {
-  if (report.cases.some((c) => c.errors.length > 0)) return EXIT_RUN_ERROR;
+  if (report.aborted !== undefined || report.cases.some((c) => c.errors.length > 0)) return EXIT_RUN_ERROR;
   return report.passed ? EXIT_PASSED : EXIT_FAILED;
 }
 
@@ -91,6 +128,11 @@ export function formatReport(report: SmokeReport): string {
   ]);
   const rate = report.approvals === 0 ? "-" : `${Math.round((report.conditionalApprovals / report.approvals) * 100)}%`;
   lines.push("", `賛成のうち付帯条件付き: ${report.conditionalApprovals}/${report.approvals}（${rate}）`);
+  const models = Object.entries(report.modelCounts).map(([m, n]) => `${m} ${n}`);
+  if (models.length > 0) lines.push(`採点に使ったモデル: ${models.join(" / ")}`);
+  if (report.aborted !== undefined) {
+    lines.push("", `中断: ${report.aborted.replaceAll("\n", " / ")}`);
+  }
   const code = exitCodeFor(report);
   lines.push(
     code === EXIT_PASSED
@@ -103,14 +145,32 @@ export function formatReport(report: SmokeReport): string {
 }
 
 if (import.meta.main) {
+  loadDotEnv(); // R23
   const apiKey = process.env["GEMINI_API_KEY"];
   if (apiKey === undefined || apiKey === "") {
-    console.error("環境変数 GEMINI_API_KEY がありません。");
+    console.error(
+      "環境変数 GEMINI_API_KEY がありません。リポジトリ直下の .env か環境変数に設定してください。\n" +
+        "シェルに空の GEMINI_API_KEY があると .env より優先されます（unset GEMINI_API_KEY で外せます）。",
+    );
     process.exit(EXIT_RUN_ERROR);
   }
   const path = process.argv[2] ?? fileURLToPath(new URL("../../eval/cases/smoke.json", import.meta.url));
   const cases = JSON.parse(readFileSync(path, "utf8")) as SmokeCase[];
-  const report = await runSmoke(cases, createGeminiScorer({ generate: geminiGenerate(apiKey) }));
+  const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
+  const logPath = fileURLToPath(new URL(`../../eval/results/smoke-${stamp}.jsonl`, import.meta.url));
+  mkdirSync(dirname(logPath), { recursive: true });
+  const report = await runSmoke(
+    cases,
+    createGeminiScorer({ generate: geminiGenerate(apiKey) }),
+    UNITS,
+    RUNS_PER_CASE,
+    REQUIRED_HITS,
+    (record) => {
+      appendFileSync(logPath, `${JSON.stringify(record)}\n`); // R25
+      console.error(`${record.caseId} #${record.run + 1}: ${record.error ? "実行失敗" : record.matched ? "予想どおり" : "外れ"}`);
+    },
+  );
   console.log(formatReport(report));
+  console.log(`採決ごとの記録: ${logPath}`);
   process.exitCode = exitCodeFor(report);
 }
