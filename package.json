@@ -13,6 +13,7 @@
   "scripts": {
     "magi": "node src/cli.ts",
     "smoke": "node src/eval/smoke.ts",
+    "calibrate": "node src/eval/calibrate.ts",
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },

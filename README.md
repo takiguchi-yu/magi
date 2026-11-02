@@ -49,6 +49,7 @@ node src/cli.ts --unanimous "…"   # 全会一致で採決する
 | --- | --- |
 | `npm test` | 単体テスト（API を呼ばない） |
 | `npm run typecheck` | 型検査 |
+| `npm run calibrate` | 較正。`eval/cases/calibration.json` の議案を 1 回ずつ採決し、ユニットごとの賛成率・予想との一致（κ）・ユニット間の相関・付帯条件の割合を出して、閾値を提案する。閾値は自動では変えない |
 | `npm run smoke` | 動作確認。`eval/cases/smoke.json` の 4 件を 5 回ずつ採決し、予想の符号どおりかを数える。API は少なくとも 60 回呼ぶ（429 の再送と不正な出力の取り直しで増える）。終了コードは 0 が合格、1 が不合格、2 が実行失敗あり |
 
 較正用の議案（`eval/cases/calibration.json`）は実際の判断を含むので、git に入れません。
