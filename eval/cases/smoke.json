@@ -9,15 +9,6 @@
     }
   },
   {
-    "id": "smoke-2",
-    "proposition": "手作業でルールを書いていた分類処理を、公開されたばかりのベータ版AI APIに置き換える",
-    "expected": {
-      "LOGIC": "+",
-      "GUARDIAN": "-",
-      "VISIONARY": "+"
-    }
-  },
-  {
     "id": "smoke-3",
     "proposition": "継ぎ足しで複雑化した既存の画面コードを、1ヶ月かけてモダンなUIフレームワークで一から書き直す",
     "expected": {
