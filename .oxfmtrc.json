@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  // import の並びを機械でそろえる（参考にした記事にならった）。並び順とグループの分け方は oxfmt の既定に従う
+  "sortImports": true,
+  // Markdown は表の列幅がそろえられて 1 行が数百文字になり、仕様やチケットの差分が読めなくなるので整形しない
+  "ignorePatterns": ["**/*.md"]
+}

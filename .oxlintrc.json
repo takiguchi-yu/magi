@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "rules": {
+    // Promise の待ち忘れはエラーにする。ただし node:test の test() などは Promise を返しても
+    // 待つのはテストの実行器なので、安全な呼び出しとして外す（外さないとテストの全呼び出しが引っかかる）。
+    // この例外でサブテストの t.test() も外れる。サブテストを使い始めたら、await の付け忘れが検出されないので範囲を見直す
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          { "from": "package", "package": "node:test", "name": ["test", "it", "describe", "suite"] }
+        ]
+      }
+    ]
+  }
+}
