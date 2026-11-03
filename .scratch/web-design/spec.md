@@ -48,3 +48,13 @@
 ## 図の座標
 
 3 枚は縦横比を固定した図（幅 100 × 高さ 90）に置き、幅に合わせて丸ごと縮める。座標は `magi-board.module.css` の `.triad` の注記と、`magi-board.tsx` の `svg` の連結の帯で同じ値を使う。片方を変えたら、もう片方も直す。
+
+## README の画像の撮り直し
+
+README のヒーローイメージ（`docs/images/magi-screen.png`）は、[capture-hero.mjs](capture-hero.mjs) で撮る。`fetch` を差し替えて例の決議を返させるので、Gemini は呼ばない。画面の見た目を変えたら撮り直す。
+
+1. 画面を起動する: `pnpm web`（http://localhost:3000）
+2. Chrome をヘッドレスで起動する: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --remote-debugging-port=9333 --user-data-dir="$(mktemp -d)" --hide-scrollbars about:blank`
+3. 撮る: `node .scratch/web-design/capture-hero.mjs 9333 http://localhost:3000/ docs/images/magi-screen.png`
+
+幅 1200px・倍率 2 で、可決の画面（BALTHASAR-2 と MELCHIOR-1 が承認、CASPER-3 が否定）と議案の入力欄までを撮る。左下の開発サーバーの印は消してから撮る。
