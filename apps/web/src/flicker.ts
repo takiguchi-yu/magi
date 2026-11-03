@@ -3,13 +3,11 @@
 // 明るい光は WCAG 2.3.1 の閃光に当たるので、光り始めの間隔の下限で、どの 1 秒の変化の回数も上限に収める（D22）。
 
 export type FlickerPosition = "top" | "left" | "right";
-export type FlickerKind = "lit" | "dim";
 
-/** パネルが明るい光（lit）かほのかなちらつき（dim）になる区間。start 以上 end 未満（秒）。 */
+/** パネルが明るい光（オレンジ）になる区間。start 以上 end 未満（秒）。 */
 export interface FlickerSegment {
   start: number;
   end: number;
-  kind: FlickerKind;
 }
 
 export interface FlickerPlan {
@@ -30,7 +28,7 @@ const firstMax = 1.0 * TEMPO;
 const gapMax = 2.0 * TEMPO;
 const lit = 0.375 * TEMPO;
 
-/** 予定の決まりごと（D19〜D21）。秒で書く */
+/** 予定の決まりごと（D19・D20）。秒で書く */
 export const FLICKER_RULES = {
   period: 20 * TEMPO,
   lit,
@@ -38,15 +36,6 @@ export const FLICKER_RULES = {
   gapMax,
   firstMin: 0.4 * TEMPO,
   firstMax,
-  dimOn: 0.15 * TEMPO,
-  dimOff: 0.15 * TEMPO,
-  dimFirstMin: 0.2 * TEMPO,
-  dimFirstMax: 1.5 * TEMPO,
-  dimBurstMin: 2,
-  dimBurstMax: 4,
-  dimGapMin: 1.5 * TEMPO,
-  dimGapMax: 4.0 * TEMPO,
-  dimMargin: 0.15 * TEMPO,
   /** この時刻までに光り終える 3 枚同時の光を入れる（D20） */
   tripleBy: 4 * TEMPO,
   /**
@@ -127,49 +116,22 @@ function assignGroups(random: Random, starts: readonly number[]): FlickerPositio
   return groups;
 }
 
-/** D21: 明るい光と離した位置に、ほのかなちらつきの続きを置いていく。 */
-function dimSegments(random: Random, lit: readonly FlickerSegment[]): FlickerSegment[] {
-  const r = FLICKER_RULES;
-  const out: FlickerSegment[] = [];
-  let at = between(random, r.dimFirstMin, r.dimFirstMax);
-  for (;;) {
-    const count = r.dimBurstMin + Math.floor(random() * (r.dimBurstMax - r.dimBurstMin + 1));
-    const length = count * (r.dimOn + r.dimOff) - r.dimOff;
-    const clash = lit.find((s) => at - r.dimMargin < s.end && s.start < at + length + r.dimMargin);
-    if (clash !== undefined) {
-      // 浮動小数の丸めで同じ明るい光とまた重なると判定されないよう、少しだけ余分に後ろへずらす
-      at = clash.end + r.dimMargin + 1e-6;
-      continue;
-    }
-    if (at + length > r.period) return out;
-    for (let k = 0; k < count; k++) {
-      const start = at + k * (r.dimOn + r.dimOff);
-      out.push({ start, end: start + r.dimOn, kind: "dim" });
-    }
-    at += length + between(random, r.dimGapMin, r.dimGapMax);
-  }
-}
-
-/** 点滅の予定を乱数で作る（D18〜D21）。random は 0 以上 1 未満を返す関数（Math.random か種付きの乱数）。 */
+/** 点滅の予定を乱数で作る（D18〜D20）。random は 0 以上 1 未満を返す関数（Math.random か種付きの乱数）。 */
 export function createFlickerPlan(random: Random): FlickerPlan {
   const r = FLICKER_RULES;
   const starts = brightStarts(random);
   const groups = assignGroups(random, starts);
   const segments = {} as Record<FlickerPosition, FlickerSegment[]>;
   for (const position of POSITIONS) {
-    const lit = starts.flatMap((start, i) =>
-      groups[i]!.includes(position) ? [{ start, end: start + r.lit, kind: "lit" as const }] : [],
+    segments[position] = starts.flatMap((start, i) =>
+      groups[i]!.includes(position) ? [{ start, end: start + r.lit }] : [],
     );
-    segments[position] = [...lit, ...dimSegments(random, lit)].sort((a, b) => a.start - b.start);
   }
   return { period: r.period, segments };
 }
 
-const STYLE: Record<FlickerKind | "dark", string> = {
-  dark: "background: var(--idle); color: var(--orange);",
-  dim: "background: var(--flicker); color: var(--flicker-text);",
-  lit: "background: var(--orange); color: var(--ink);",
-};
+const DARK = "background: var(--idle); color: var(--orange);";
+const LIT = "background: var(--orange); color: var(--ink);";
 
 /**
  * 予定から、パネルごとのキーフレームの CSS を作る。名前は `${name}-${position}`。
@@ -178,17 +140,17 @@ const STYLE: Record<FlickerKind | "dark", string> = {
 export function flickerKeyframes(plan: FlickerPlan, name: string): string {
   const pct = (t: number) => `${((t / plan.period) * 100).toFixed(3)}%`;
   return POSITIONS.map((position) => {
-    const frames = [`0% { ${STYLE.dark} }`];
+    const frames = [`0% { ${DARK} }`];
     for (const s of plan.segments[position]) {
-      frames.push(`${pct(s.start)} { ${STYLE[s.kind]} }`, `${pct(s.end)} { ${STYLE.dark} }`);
+      frames.push(`${pct(s.start)} { ${LIT} }`, `${pct(s.end)} { ${DARK} }`);
     }
-    frames.push(`100% { ${STYLE.dark} }`);
+    frames.push(`100% { ${DARK} }`);
     return `@keyframes ${name}-${position} { ${frames.join(" ")} }`;
   }).join("\n");
 }
 
-/** 相対輝度。暗い色・ほのかなちらつき・明るい光（globals.css の --idle・--flicker・--orange） */
-const LUMINANCE: Record<FlickerKind | "dark", number> = { dark: 0.0216, dim: 0.1085, lit: 0.4253 };
+/** 相対輝度。暗い色と明るい光（globals.css の --idle・--orange） */
+const LUMINANCE = { dark: 0.0216, lit: 0.4253 } as const;
 
 /**
  * D22 の確かめに使う。相対輝度の差が 0.1 以上になる変化の時刻（ミリ秒）を、horizon ミリ秒ぶん返す。
@@ -199,7 +161,7 @@ export function brightnessChanges(plan: FlickerPlan, horizon: number): number[] 
   const levels = POSITIONS.map((position) => {
     const level = new Float64Array(period).fill(LUMINANCE.dark);
     for (const s of plan.segments[position])
-      level.fill(LUMINANCE[s.kind], Math.round(s.start * 1000), Math.round(s.end * 1000));
+      level.fill(LUMINANCE.lit, Math.round(s.start * 1000), Math.round(s.end * 1000));
     return level;
   });
   const out: number[] = [];

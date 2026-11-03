@@ -1,7 +1,8 @@
-// 採決中のほのかなちらつき（spec.md の D4）で、閃光の大きさで変わる画素が 10 度の視野の何 % になるかを測る。
-// ちらつきの間は背景が --idle → --flicker（相対輝度の差 0.087、閃光に当たらない）、文字がオレンジ → --flicker-text（差 0.47、当たる）に変わる。
+// 離反の直前のちらつき（spec.md の D11）で、閃光の大きさで変わる画素が 10 度の視野の何 % になるかを測る。
+// ちらつきの間は背景が --idle → --shimmer（相対輝度の差 0.056、閃光に当たらない）、文字がオレンジ → --text（差 0.18、当たる）に変わる。
 // 文字の閃光は回数では上限を超えうるので、WCAG 2.3.1 の面積の条項（同時に光る面積が視野の 25% 以下）で基準を下回ることを確かめる。
-// 一番厳しい場合として、3 枚が同時にちらついた画面と、3 枚とも暗い画面を撮り、画素ごとの相対輝度の差が 0.1 以上の画素を数える。
+// 実際にちらつくのは CASPER-3 の 1 枚だけだが、一番厳しい場合として 3 枚とも同じ色にした画面と、3 枚とも暗い画面を撮り、
+// 画素ごとの相対輝度の差が 0.1 以上の画素を数える。
 // 使い方（画面と Chrome の起動は spec.md の「README の画像の撮り直し」の 1・2 と同じ）:
 //   node .scratch/web-design/text-flash-area.mjs <DevTools の port> <画面の URL>
 import { inflateSync } from "node:zlib";
@@ -119,7 +120,7 @@ for (const width of [390, 1024, 1280, 1600]) {
     return decodePng(Buffer.from(r.result.data, "base64"));
   };
   const dark = await shot("var(--idle)", "var(--orange)");
-  const dim = await shot("var(--flicker)", "var(--flicker-text)");
+  const shimmer = await shot("var(--shimmer)", "var(--text)");
   const { w, h } = dark;
   // 差 0.1 以上の画素の累積和を作り、341×256 の窓をずらして最大の割合を探す
   const sum = new Uint32Array((w + 1) * (h + 1));
@@ -127,7 +128,7 @@ for (const width of [390, 1024, 1280, 1600]) {
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = y * w + x,
-        f = Math.abs(lum(dim.px, i) - lum(dark.px, i)) >= 0.1 ? 1 : 0;
+        f = Math.abs(lum(shimmer.px, i) - lum(dark.px, i)) >= 0.1 ? 1 : 0;
       total += f;
       sum[(y + 1) * (w + 1) + x + 1] =
         f + sum[y * (w + 1) + x + 1] + sum[(y + 1) * (w + 1) + x] - sum[y * (w + 1) + x];

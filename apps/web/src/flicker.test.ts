@@ -33,7 +33,6 @@ function brightEvents(plan: FlickerPlan): { start: number; end: number; size: nu
   const byStart = new Map<number, { end: number; size: number }>();
   for (const position of POSITIONS) {
     for (const s of plan.segments[position]) {
-      if (s.kind !== "lit") continue;
       const e = byStart.get(s.start) ?? { end: s.end, size: 0 };
       e.size++;
       byStart.set(s.start, e);
@@ -64,34 +63,6 @@ test(`D20: ${R.tripleBy} 秒以内に 3 枚同時、${R.varietyBy} 秒以内に 
     assert.ok(events.some((e) => e.size === 3 && e.end <= R.tripleBy + EPS));
     assert.ok(events.some((e) => e.size === 1 && e.end <= R.varietyBy + EPS));
     assert.ok(events.some((e) => e.size === 2 && e.end <= R.varietyBy + EPS));
-  }
-});
-
-test(`D21: ほのかなちらつきは ${R.dimOn.toFixed(3)} 秒ずつ ${R.dimBurstMin}〜${R.dimBurstMax} 回続き、そのパネルの明るい光と ${R.dimMargin.toFixed(3)} 秒以上離れる`, () => {
-  for (const plan of plans) {
-    for (const position of POSITIONS) {
-      const dims = plan.segments[position].filter((s) => s.kind === "dim");
-      const lits = plan.segments[position].filter((s) => s.kind === "lit");
-      for (const d of dims) {
-        assert.ok(Math.abs(d.end - d.start - R.dimOn) < EPS);
-        for (const l of lits) {
-          assert.ok(
-            d.end + R.dimMargin <= l.start + EPS || l.end + R.dimMargin <= d.start + EPS,
-            "明るい光に近すぎる",
-          );
-        }
-      }
-      // 続きの長さ: 間が dimOff ちょうどの区間を 1 続きとみる
-      let run = dims.length > 0 ? 1 : 0;
-      for (let i = 1; i <= dims.length; i++) {
-        if (i < dims.length && Math.abs(dims[i]!.start - dims[i - 1]!.end - R.dimOff) < EPS) {
-          run++;
-          continue;
-        }
-        if (run > 0) assert.ok(run >= R.dimBurstMin && run <= R.dimBurstMax, `続き ${run} 回`);
-        run = 1;
-      }
-    }
   }
 });
 
