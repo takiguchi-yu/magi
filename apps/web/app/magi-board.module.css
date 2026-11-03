@@ -166,18 +166,77 @@
   color: var(--idle-text);
 }
 
+/*
+ * D4: 採決中は 3 枚がそれぞれ別の間合いで、普段は暗く、短く光る（互いを見ずに考えている様子）。
+ * 暗い色とオレンジの明るさの差は WCAG 2.3.1 の閃光に当たる。閃光はパネルごとではなく視野（10 度）の範囲で数え、
+ * 隣り合うパネルは同じ視野に入るので、3 枚合わせて数える。さらに、採決の始まり（決議の色から暗い色へ）と
+ * 決議が出たとき（暗い色から決議の色へ）の切り替わりも足して、どの 1 秒にも明るさの変化が 6 回（閃光 3 回）を超えないようにする。
+ * そのため 3 枚は共通の 7 秒の中で、光り始めの間隔を 3 枚合わせて 0.85 秒以上あける（採決中だけなら 1 秒の窓に変化 3 回まで）。
+ * 周期ごとに別にすると、いつか 3 枚の光が 1 秒の中にそろってしまう。1 回の光は 0.15 秒。
+ * 採決を始めるたびに 7 秒の頭から動くので、光る時刻はいつも同じになる。steps(1, end) なので、各キーフレームの色を次のキーフレームまで保つ。
+ */
 .loading {
   background: var(--idle);
   color: var(--orange);
-  animation: deliberate 0.7s steps(2, jump-none) infinite;
 }
 
-@keyframes deliberate {
-  from {
+/* 光り始めは 1.15・4.20・6.30 秒 */
+.top.loading {
+  animation: think-top 7s steps(1, end) infinite;
+}
+
+/* 光り始めは 0.30・3.30 秒 */
+.left.loading {
+  animation: think-left 7s steps(1, end) infinite;
+}
+
+/* 光り始めは 2.40・5.45 秒 */
+.right.loading {
+  animation: think-right 7s steps(1, end) infinite;
+}
+
+@keyframes think-top {
+  0%,
+  18.57%,
+  62.14%,
+  92.14%,
+  100% {
     background: var(--idle);
     color: var(--orange);
   }
-  to {
+  16.43%,
+  60%,
+  90% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+}
+
+@keyframes think-left {
+  0%,
+  6.43%,
+  49.29%,
+  100% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  4.29%,
+  47.14% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+}
+
+@keyframes think-right {
+  0%,
+  36.43%,
+  80%,
+  100% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  34.29%,
+  77.86% {
     background: var(--orange);
     color: var(--ink);
   }
@@ -189,7 +248,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loading {
+  /* 上の .top.loading などと同じ詳細度にし、後ろに書いて勝たせる */
+  .top.loading,
+  .left.loading,
+  .right.loading {
     animation: none;
   }
 }
@@ -267,27 +329,43 @@
   }
 }
 
-/* D11: --hold の間は採決中と同じ見た目で点滅し（0.5 秒 × 2 回）、そのあと赤に切り替わって震える */
+/*
+ * D11: --hold の間は、暗い色と少し明るい琥珀色（--shimmer）の間でせわしなくちらつき、そのあと赤に切り替わって震える。
+ * 2 色の明るさの差は 0.056 で、WCAG 2.3.1 の閃光（相対輝度の差 0.1 以上）に当たらないので、1 秒に何回ちらついてもよい。
+ */
 .defected {
   animation:
     hold-tone 0s linear var(--hold) backwards,
-    defect-blink 0.5s steps(2, jump-none) 0s 2,
+    defect-shimmer var(--hold) steps(1, end) 0s 1,
     glitch var(--shake) steps(1, end) var(--hold);
 }
 
 /*
- * 採決中の点滅（deliberate）と中身は同じだが、名前を分ける。同じ名前だと、採決中から続く
- * アニメーションとして扱われて再生位置が引き継がれ、採決が 1 秒を超えると決議の時点で点滅が終わっている
- * （CSS Animations Level 1 の animation-name）。
+ * 採決中の think-* と名前を分けておく。同じ名前だと、採決中から続くアニメーションとして扱われて
+ * 再生位置が引き継がれる（CSS Animations Level 1 の animation-name）。
  */
-@keyframes defect-blink {
-  from {
+@keyframes defect-shimmer {
+  0%,
+  12%,
+  26%,
+  44%,
+  60%,
+  73%,
+  88% {
+    background: var(--shimmer);
+    /* 琥珀色の上では、オレンジの文字は 3.73:1 で、小さい名前の文字に要る 4.5:1 に届かない。淡い色にする（約 5.2:1） */
+    color: var(--text);
+  }
+  7%,
+  21%,
+  38%,
+  49%,
+  68%,
+  81%,
+  93%,
+  100% {
     background: var(--idle);
     color: var(--orange);
-  }
-  to {
-    background: var(--orange);
-    color: var(--ink);
   }
 }
 
