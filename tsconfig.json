@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["packages/*/src", "apps/cli/src", "apps/eval/src"]
+  "include": ["packages/*/src", "apps/api/src", "apps/cli/src", "apps/eval/src"]
 }

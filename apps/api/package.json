@@ -1,0 +1,18 @@
+{
+  "name": "@magi/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "magi の API（Hono）",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "@magi/core": "workspace:*",
+    "@magi/env": "workspace:*",
+    "@magi/gemini": "workspace:*",
+    "hono": "^4.13.16"
+  }
+}

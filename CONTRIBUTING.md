@@ -27,16 +27,18 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 | --- | --- | --- |
 | `@magi/core` | `packages/core` | 型・判定・採決・ユニットの定義。外部に依存しない（画面・CLI・評価から使う） |
 | `@magi/gemini` | `packages/gemini` | Gemini による採点役（`@google/genai`） |
-| `@magi/env` | `packages/env` | リポジトリ直下の `.env` を読む（CLI と評価が使う） |
+| `@magi/env` | `packages/env` | リポジトリ直下の `.env` を読む（CLI・評価・API が使う） |
 | `@magi/cli` | `apps/cli` | CLI |
 | `@magi/eval` | `apps/eval` | 動作確認と較正。議案は `apps/eval/cases/` |
-| `@magi/web` | `apps/web` | 画面（Next.js）。今は雛形で、`@magi/core` のユニットの定義を表示するだけ。Gemini は呼ばない |
+| `@magi/api` | `apps/api` | API（Hono）。CLI と同じ採決を `POST /resolutions` で受ける。仕様は `.scratch/api/spec.md` |
+| `@magi/web` | `apps/web` | 画面（Next.js）。議案の入力と結果表示の最小のフォーム。`/api/*` を API のサーバーへ転送する（Gemini は直接呼ばない） |
 
 画面（`@magi/web`）を除くパッケージは `.ts` をそのまま公開し、ビルドの手順を持たない（Node はワークスペースのリンクを実体のパスに解決するので、`node_modules` の下の `.ts` を実行できない制限に当たらない）。画面は Next.js がビルドし、`@magi/core` は `next.config.ts` の `transpilePackages` で取り込む。依存の向きと型は [docs/architecture.md](docs/architecture.md) にある。
 
 ## 環境
 
 - Node.js と pnpm は `.tool-versions` の版で開発・検証している。asdf なら `asdf plugin add nodejs`・`asdf plugin add pnpm` のあと `asdf install` で入る。pnpm の版は `package.json` の `packageManager` にも書いている
+- API は `MAGI_API_PORT`（既定 8787）で待ち受ける。画面は `/api/*` を `MAGI_API_URL`（既定 `http://localhost:8787`）へ転送し、応答を 180 秒まで待つ
 - `package.json` の `engines`（24.2.0 以上）は動く下限。`.ts` の直接実行と `import.meta.main` を使うため
 - `.env` はリポジトリ直下のものを、実行したディレクトリによらず読み込む。同じ名前の環境変数がシェルにあれば、空の値でもそちらを優先する（`.env` を使うなら `unset GEMINI_API_KEY`）
 
@@ -51,6 +53,8 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 | `pnpm typecheck` | 型検査（画面は Next.js が作る型を `next typegen` で用意してから検査する） |
 | `pnpm lint` | Oxlint（型情報を使うルールを含む）。警告も失敗として扱う。`pnpm lint:fix` で自動修正 |
 | `pnpm format` | Oxfmt で整形する。`pnpm format:check` は確認だけ。Markdown は整形しない（表の列幅がそろえられて差分が読めなくなるため） |
+| `pnpm dev` | API と画面の開発サーバーを一緒に立てる。画面は http://localhost:3000 |
+| `pnpm api` | API の開発サーバー（`apps/api`、ファイルを変えると立て直す） |
 | `pnpm web` | 画面の開発サーバー（`apps/web` の `next dev`） |
 | `pnpm magi` | CLI（`apps/cli`）。pnpm の実行行は標準エラーに出るので、`--json` の出力はそのまま他のコマンドに渡せる |
 | `pnpm smoke` | 動作確認。`apps/eval/cases/smoke.json` の 4 件を 5 回ずつ採決し、予想の符号どおりかを数える。API は少なくとも 60 回呼ぶ（429 の再送と不正な出力の取り直しで増える）。終了コードは 0 が合格、1 が不合格、2 が実行失敗あり |
@@ -64,6 +68,8 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 - 議案に個人情報・機密を書かない決まりは、有料（請求設定あり）で使う場合も続ける
 
 ## 決まりごと
+
+- API には認証が無い（localhost で使う前提）。呼ばれるたびに Gemini を少なくとも 3 回呼んでクレジットを使うので、公開する前に必ず認証を付ける
 
 - Oxlint・Oxfmt・oxlint-tsgolint は版を固定している（`^` を付けない）。Oxfmt は版ごとに整形の結果が少し変わるため。上げるときは、上げた後に `pnpm format` をかけ、整形の差分だけを別のコミットにする
 - pnpm 12 は既定で、公開から 1 日経っていない版を入れない（`minimumReleaseAge`。リポジトリでは設定していないので既定が効く）。画面を作ったときは除外を足さず、Next.js を 16.4.3 にした。16.4.4 は 2026-11-02 10:49Z の公開で、2026-11-03 10:49Z 以降なら入れられる

@@ -7,7 +7,11 @@ MAGI の構成・型・処理の流れをまとめる。用語は [GLOSSARY.md](
 ```mermaid
 graph LR
   U["[1] 利用者"] --> CLI["[2] CLI<br/>apps/cli/src/cli.ts"]
+  U --> W["[11] 画面<br/>apps/web"]
+  W -->|/api/* を転送| API["[12] API<br/>apps/api"]
+  API --> C
   ENV["[3] .env<br/>packages/env"] --> CLI
+  ENV --> API
   CLI --> C["[4] 採決<br/>packages/core/src/council.ts"]
   C --> S["[5] 採点役<br/>packages/gemini/src/gemini.ts"]
   S --> G["[6] Gemini API"]
@@ -28,6 +32,8 @@ graph LR
 - [8] ユニットの定義（価値軸・閾値・表示名）。採点役の指示文もここから作る
 - [9] 評価（動作確認 `pnpm smoke` と較正 `pnpm calibrate`）は、CLI を通さずに採決を直接呼ぶ
 - [10] 評価の実行スクリプトは採決ごとの記録を JSONL に残す。実行のたびに増えるうえ、較正の記録は実際の判断を含みうるので git に入れない
+- [11] 画面（Next.js）は議案の入力欄と結果を出す。Gemini は直接呼ばず、同じオリジンの `/api/*` を API のサーバーへ転送する（CORS は要らない）
+- [12] API（Hono）は `POST /resolutions` で議案を受け、CLI と同じ採決を呼んで決議を返す。エラーは RFC 9457 の problem details で返し、採決が 150 秒以内に終わらなければ 504 を返す（画面の転送は 180 秒まで待つ）。認証は無い（localhost で使う前提）
 
 ## パッケージの依存
 
@@ -43,14 +49,18 @@ graph TD
   EV --> CORE
   G --> CORE
   W["[6] @magi/web<br/>apps/web"] --> CORE
+  A["[7] @magi/api<br/>apps/api"] --> G
+  A --> ENV
+  A --> CORE
 ```
 
 - [1] `@magi/cli` は入口。採決と採点役を組み立てて、表示する
 - [2] `@magi/eval` は動作確認と較正。CLI を通さずに採決を直接呼ぶ
 - [3] `@magi/gemini` は採点役（`Scorer`）の Gemini による実装。`@google/genai` を使い、`@magi/core` の `QuotaExhausted` を値として使う
-- [4] `@magi/env` はリポジトリ直下の `.env` を読むだけ。CLI と評価が起動時に呼ぶ
+- [4] `@magi/env` はリポジトリ直下の `.env` を読むだけ。CLI・評価・API が起動時に呼ぶ
 - [5] `@magi/core` は型・判定・採決・ユニットの定義。外部に依存しないので、画面からも CLI からも使える
-- [6] `@magi/web` は画面（Next.js）。今は雛形で、`@magi/core` のユニットの定義を表示するだけ。画面から採決する呼び方は未定。API キーをブラウザに出さない形にする必要がある
+- [6] `@magi/web` は画面（Next.js）。`@magi/core` は型とユニットの表示名のためだけに使い、採決は HTTP で API に頼む（`@magi/api`・`@magi/gemini` への import の依存は無い）
+- [7] `@magi/api` は API（Hono）。採点役を組み立てて採決を呼ぶ。CLI と同じ組み合わせで、入口が HTTP になったもの
 
 画面（`@magi/web`）を除くパッケージは `.ts` をそのまま公開し（`package.json` の `exports`）、ビルドの手順を持たない。画面は Next.js がビルドし、`@magi/core` を `transpilePackages` で取り込む。パッケージの中の依存は次のとおり。
 
@@ -153,7 +163,7 @@ sequenceDiagram
   C-->>CLI: [13] 決議
 ```
 
-- [1] CLI（`apps/cli/src/cli.ts`）。動作確認と較正では、ここが評価の実行スクリプトに替わる
+- [1] CLI（`apps/cli/src/cli.ts`）。画面から使うときは API（`apps/api`）が、動作確認と較正では評価の実行スクリプトが、ここに替わる
 - [2] 採決（`packages/core/src/council.ts` の `convene`）
 - [3] 採点役（`packages/gemini/src/gemini.ts`）。3 ユニットぶん並列に呼ばれる
 - [4] Gemini API
