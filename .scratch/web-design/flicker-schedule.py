@@ -1,20 +1,29 @@
-"""採決中の点滅の予定表。CSS のキーフレームと、閃光の数の計算を同じ表から作る。"""
-P = 8.0  # 3 枚共通の 1 周期（秒）
-LIT = 0.15  # 明るい光の長さ
-DIM_ON, DIM_OFF = 0.06, 0.06  # ほのかなちらつき 1 回の長さと間
+"""採決中の点滅の予定表。CSS のキーフレームと、閃光の数の計算を同じ表から作る。
 
-# 明るい光（オレンジ）。同時に光るパネルは 1 回の光として数える
-BRIGHT = [
+下の予定は 8 秒を 1 周期として書き、SCALE 倍に伸ばして使う。キーフレームは周期に対する割合なので、
+テンポを決めるのは CSS の animation の秒数（P）のほう。テンポを変えるときは、SCALE を変えて閃光の数を計算し直し、
+--css が出す animation の 3 行（とキーフレーム）を magi-board.module.css に貼る。この計算を流すと、CSS の秒数が P と同じかも確かめる。
+"""
+SCALE = 1.5  # テンポ。大きいほどゆったりする（2026-11-03 に「忙しなさすぎる」で 1.0 から 1.5 にした）
+
+# 明るい光（オレンジ）。同時に光るパネルは 1 回の光として数える。(始まり, 光るパネル)
+_BRIGHT = [
     (0.30, "left"), (0.85, "top right"), (1.60, "right"), (2.20, "top"), (2.75, "left top right"),
     (3.50, "left"), (4.05, "right left"), (4.80, "top"), (5.40, "right"), (5.95, "top left"),
     (6.70, "right"), (7.30, "top"),
 ]
 # ほのかなちらつき（閃光に当たらない明るさ）。(始まり, 回数)
-DIM = {
+_DIM = {
     "top": [(1.20, 3), (3.30, 2), (5.20, 3), (6.30, 4)],
     "left": [(0.60, 2), (1.80, 3), (4.40, 3), (6.60, 4), (7.60, 2)],
     "right": [(0.35, 3), (2.05, 3), (3.20, 3), (4.60, 3), (5.90, 3), (7.20, 3)],
 }
+
+P = 8.0 * SCALE  # 3 枚共通の 1 周期（秒）
+LIT = 0.15 * SCALE  # 明るい光の長さ
+DIM_ON, DIM_OFF = 0.06 * SCALE, 0.06 * SCALE  # ほのかなちらつき 1 回の長さと間
+BRIGHT = [(s * SCALE, who) for s, who in _BRIGHT]
+DIM = {panel: [(s * SCALE, n) for s, n in bursts] for panel, bursts in _DIM.items()}
 PANELS = ["top", "left", "right"]
 
 
@@ -83,8 +92,17 @@ def max_in_one_second(times):
 
 if __name__ == "__main__":
     if "--css" in sys.argv:
+        for p in PANELS:
+            print(f".{p}.loading {{\n  animation: think-{p} {P:g}s steps(1, end) infinite;\n}}\n")
         print("\n".join(keyframes(p) for p in PANELS))
         sys.exit()
+    # CSS の animation の秒数が P と同じか（キーフレームは割合なので、秒数がずれるとテンポと閃光の数がこの計算と食い違う）
+    import pathlib
+    import re
+    css = (pathlib.Path(__file__).resolve().parents[2] / "apps/web/app/magi-board.module.css").read_text()
+    secs = {m[0]: float(m[1]) for m in re.findall(r"animation: think-(top|left|right) ([0-9.]+)s", css)}
+    assert secs == {p: P for p in PANELS}, f"CSS の秒数 {secs} が P={P} と違う。--css の animation の 3 行を貼り直す"
+    print(f"CSS の animation の秒数は P と同じ（{P:g} 秒）")
     ev = change_times()
     print("採決中だけ: 1 秒の窓の最大", max_in_one_second(ev), "回")
     # 入口: 採決の始まり（t=0）に決議の色から暗い色へ 1 回
