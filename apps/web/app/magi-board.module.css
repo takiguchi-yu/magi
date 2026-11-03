@@ -167,9 +167,9 @@
 }
 
 /*
- * D4: 採決中は 3 枚がそれぞれ別の間合いで光る（互いを見ずに考えている様子）。共通の 12 秒の中に、次の 2 種類を混ぜる。
- * - 明るい光（オレンジ、0.225 秒）: 1 枚だけ・2 枚同時・3 枚同時の組み合わせを変える。光り始めは 3 枚合わせて 0.75 秒以上あける
- * - ほのかなちらつき（--flicker、0.09 秒ずつ 2〜4 回続けて）: 明るい光の合間に入れる
+ * D4: 採決中は 3 枚がそれぞれ別の間合いで光る（互いを見ずに考えている様子）。共通の 20 秒の中に、次の 2 種類を混ぜる。
+ * - 明るい光（オレンジ、0.375 秒）: 1 枚だけ・2 枚同時・3 枚同時の組み合わせを変える。光り始めは 3 枚合わせて 1.25 秒以上あける
+ * - ほのかなちらつき（--flicker、0.15 秒ずつ 2〜4 回続けて）: 明るい光の合間に入れる
  * 明るい光は WCAG 2.3.1 の閃光に当たる（暗い色との相対輝度の差 0.40）。閃光は視野（10 度）の明るさの変化を数えるので、
  * 3 枚を合わせて数え、同じ瞬間に変わるパネルは 1 回の変化とみる。採決の始まりと決議が出たときの切り替わりも足して、
  * どの 1 秒にも変化が 6 回（閃光 3 回）を超えないようにする（.scratch/web-design/flicker-schedule.py で計算）。
@@ -177,7 +177,7 @@
  * 差が 0.47 で閃光に当たり、回数では上限を超えるが、変わる画素は 10 度の視野の 8.5% 以下なので、面積の条項（25% 以下）で
  * 基準を下回る（.scratch/web-design/text-flash-area.mjs で測った）。文字を大きくしたら測り直す。
  * キーフレームは flicker-schedule.py の --css の出力をそのまま貼った。
- * 採決を始めるたびに 12 秒の頭から動く。steps(1, end) なので、各キーフレームの色を次のキーフレームまで保つ。
+ * 採決を始めるたびに 20 秒の頭から動く。steps(1, end) なので、各キーフレームの色を次のキーフレームまで保つ。
  */
 .loading {
   background: var(--idle);
@@ -185,15 +185,15 @@
 }
 
 .top.loading {
-  animation: think-top 12s steps(1, end) infinite;
+  animation: think-top 20s steps(1, end) infinite;
 }
 
 .left.loading {
-  animation: think-left 12s steps(1, end) infinite;
+  animation: think-left 20s steps(1, end) infinite;
 }
 
 .right.loading {
-  animation: think-right 12s steps(1, end) infinite;
+  animation: think-right 20s steps(1, end) infinite;
 }
 
 @keyframes think-top {

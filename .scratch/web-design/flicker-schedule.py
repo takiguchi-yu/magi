@@ -4,7 +4,7 @@
 テンポを決めるのは CSS の animation の秒数（P）のほう。テンポを変えるときは、SCALE を変えて閃光の数を計算し直し、
 --css が出す animation の 3 行（とキーフレーム）を magi-board.module.css に貼る。この計算を流すと、CSS の秒数が P と同じかも確かめる。
 """
-SCALE = 1.5  # テンポ。大きいほどゆったりする（2026-11-03 に「忙しなさすぎる」で 1.0 から 1.5 にした）
+SCALE = 2.5  # テンポ。大きいほどゆったりする（2026-11-03 に「忙しなさすぎる」で 1.0 → 1.5、「もっとゆっくりで良い」で 1.5 → 2.5）
 
 # 明るい光（オレンジ）。同時に光るパネルは 1 回の光として数える。(始まり, 光るパネル)
 _BRIGHT = [
@@ -85,6 +85,24 @@ def change_times(horizon_ms=180_000):
     return out
 
 
+def change_times_per_panel(horizon_ms=180_000):
+    """パネルごとに別に数えた変化の時刻（同じ瞬間に 2 枚変わったら 2 回）。視野でまとめる数え方との比較用。"""
+    ms = int(P * 1000)
+    out = []
+    for p in PANELS:
+        state = ["dark"] * ms
+        for s, e, st in segments(p):
+            for t in range(round(s * 1000), round(e * 1000)):
+                state[t] = st
+        prev = LUM[state[0]]
+        for t in range(1, horizon_ms):
+            cur = LUM[state[t % ms]]
+            if abs(cur - prev) >= 0.1:
+                out.append(t)
+            prev = cur
+    return out
+
+
 def max_in_one_second(times):
     times = sorted(times)
     return max((bisect.bisect_left(times, s + 1000) - i for i, s in enumerate(times)), default=0)
@@ -136,4 +154,7 @@ if __name__ == "__main__":
         print(f"1.5 秒以内に決議が返り、すぐ次の採決を始める: 上限を超えるのは T={min(both['T'])}〜{max(both['T'])} ms、d≤{max(both['d'])} ms のときだけ")
     else:
         print("1.5 秒以内に決議が返り、すぐ次の採決を始める: 上限を超えない")
+    print("参考: 採決中だけ、同じ瞬間の変化もパネルごとに別に数えると", max_in_one_second(change_times_per_panel()), "回")
+    first_all = min((s for s, who in BRIGHT if len(who.split()) == 3), default=None)
+    print("参考: 3 枚同時の明るい光が最初に出るのは、採決の開始から", first_all, "秒")
     print("上限は 6 回（閃光 3 回）")
