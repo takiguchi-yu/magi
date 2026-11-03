@@ -167,78 +167,553 @@
 }
 
 /*
- * D4: 採決中は 3 枚がそれぞれ別の間合いで、普段は暗く、短く光る（互いを見ずに考えている様子）。
- * 暗い色とオレンジの明るさの差は WCAG 2.3.1 の閃光に当たる。閃光はパネルごとではなく視野（10 度）の範囲で数え、
- * 隣り合うパネルは同じ視野に入るので、3 枚合わせて数える。さらに、採決の始まり（決議の色から暗い色へ）と
- * 決議が出たとき（暗い色から決議の色へ）の切り替わりも足して、どの 1 秒にも明るさの変化が 6 回（閃光 3 回）を超えないようにする。
- * そのため 3 枚は共通の 7 秒の中で、光り始めの間隔を 3 枚合わせて 0.85 秒以上あける（採決中だけなら 1 秒の窓に変化 3 回まで）。
- * 周期ごとに別にすると、いつか 3 枚の光が 1 秒の中にそろってしまう。1 回の光は 0.15 秒。
- * 採決を始めるたびに 7 秒の頭から動くので、光る時刻はいつも同じになる。steps(1, end) なので、各キーフレームの色を次のキーフレームまで保つ。
+ * D4: 採決中は 3 枚がそれぞれ別の間合いで光る（互いを見ずに考えている様子）。共通の 8 秒の中に、次の 2 種類を混ぜる。
+ * - 明るい光（オレンジ、0.15 秒）: 1 枚だけ・2 枚同時・3 枚同時の組み合わせを変える。光り始めは 3 枚合わせて 0.5 秒以上あける
+ * - ほのかなちらつき（--flicker、0.06 秒ずつ 2〜4 回続けて）: 明るい光の合間に入れる
+ * 明るい光は WCAG 2.3.1 の閃光に当たる（暗い色との相対輝度の差 0.40）。閃光は視野（10 度）の明るさの変化を数えるので、
+ * 3 枚を合わせて数え、同じ瞬間に変わるパネルは 1 回の変化とみる。採決の始まりと決議が出たときの切り替わりも足して、
+ * どの 1 秒にも変化が 6 回（閃光 3 回）を超えないようにする（.scratch/web-design/flicker-schedule.py で計算）。
+ * ほのかなちらつきの間、背景（--idle → --flicker）の差は 0.087 で閃光に当たらない。文字（オレンジ → --flicker-text）は
+ * 差が 0.47 で閃光に当たり、回数では上限を超えるが、変わる画素は 10 度の視野の 8.5% 以下なので、面積の条項（25% 以下）で
+ * 基準を下回る（.scratch/web-design/text-flash-area.mjs で測った）。文字を大きくしたら測り直す。
+ * キーフレームは flicker-schedule.py の --css の出力をそのまま貼った。
+ * 採決を始めるたびに 8 秒の頭から動く。steps(1, end) なので、各キーフレームの色を次のキーフレームまで保つ。
  */
 .loading {
   background: var(--idle);
   color: var(--orange);
 }
 
-/* 光り始めは 1.15・4.20・6.30 秒 */
 .top.loading {
-  animation: think-top 7s steps(1, end) infinite;
+  animation: think-top 8s steps(1, end) infinite;
 }
 
-/* 光り始めは 0.30・3.30 秒 */
 .left.loading {
-  animation: think-left 7s steps(1, end) infinite;
+  animation: think-left 8s steps(1, end) infinite;
 }
 
-/* 光り始めは 2.40・5.45 秒 */
 .right.loading {
-  animation: think-right 7s steps(1, end) infinite;
+  animation: think-right 8s steps(1, end) infinite;
 }
 
 @keyframes think-top {
-  0%,
-  18.57%,
-  62.14%,
-  92.14%,
-  100% {
+  0% {
     background: var(--idle);
     color: var(--orange);
   }
-  16.43%,
-  60%,
-  90% {
+  10.625% {
     background: var(--orange);
     color: var(--ink);
+  }
+  12.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  15% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  15.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  16.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  17.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  18% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  18.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  27.5% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  29.375% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  34.375% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  36.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  41.25% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  42% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  42.75% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  43.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  60% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  61.875% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  65% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  65.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  66.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  67.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  68% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  68.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  74.375% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  76.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  78.75% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  79.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  80.25% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  81% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  81.75% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  82.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  83.25% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  84% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  91.25% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  93.125% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  100% {
+    background: var(--idle);
+    color: var(--orange);
   }
 }
 
 @keyframes think-left {
-  0%,
-  6.43%,
-  49.29%,
-  100% {
+  0% {
     background: var(--idle);
     color: var(--orange);
   }
-  4.29%,
-  47.14% {
+  3.75% {
     background: var(--orange);
     color: var(--ink);
+  }
+  5.625% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  7.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  8.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  9% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  9.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  22.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  23.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  24% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  24.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  25.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  26.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  34.375% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  36.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  43.75% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  45.625% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  50.625% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  52.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  55% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  55.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  56.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  57.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  58% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  58.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  74.375% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  76.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  82.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  83.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  84% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  84.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  85.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  86.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  87% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  87.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  95% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  95.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  96.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  97.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  100% {
+    background: var(--idle);
+    color: var(--orange);
   }
 }
 
 @keyframes think-right {
-  0%,
-  36.43%,
-  80%,
-  100% {
+  0% {
     background: var(--idle);
     color: var(--orange);
   }
-  34.29%,
-  77.86% {
+  4.375% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  5.125% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  5.875% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  6.625% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  7.375% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  8.125% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  10.625% {
     background: var(--orange);
     color: var(--ink);
+  }
+  12.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  20% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  21.875% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  25.625% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  26.375% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  27.125% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  27.875% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  28.625% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  29.375% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  34.375% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  36.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  40% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  40.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  41.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  42.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  43% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  43.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  50.625% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  52.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  57.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  58.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  59% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  59.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  60.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  61.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  67.5% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  69.375% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  73.75% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  74.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  75.25% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  76% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  76.75% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  77.5% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  83.75% {
+    background: var(--orange);
+    color: var(--ink);
+  }
+  85.625% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  90% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  90.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  91.5% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  92.25% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  93% {
+    background: var(--flicker);
+    color: var(--flicker-text);
+  }
+  93.75% {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  100% {
+    background: var(--idle);
+    color: var(--orange);
   }
 }
 
