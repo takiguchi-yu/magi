@@ -42,4 +42,6 @@ pnpm magi "毎朝 30 分のランニングを習慣にする"
 - 無料枠は 1 日の回数に上限があります（1 回の採決で少なくとも 3 回使う）。上限に達すると別のモデルに切り替わり、使ったモデルは結果に表示されます
 - シェルに `GEMINI_API_KEY` が設定されていると、`.env` より優先されます。`.env` のキーを使うなら `unset GEMINI_API_KEY` してください
 
+名前と、3 つの立場の判定から決める構図は、『新世紀エヴァンゲリオン』の MAGI System から取っています。考え方は [docs/concept.md](docs/concept.md) にあります。
+
 開発する人は [CONTRIBUTING.md](CONTRIBUTING.md) を見てください。
