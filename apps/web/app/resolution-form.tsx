@@ -3,15 +3,16 @@
 // 議案を入れて API に採決させ、決議を表示するフォーム（.scratch/api/spec.md の R14〜R17）。
 // 審議の見た目は MagiBoard（.scratch/web-design/spec.md）に任せ、ここは入力・送信・状態の遷移を持つ。
 import { type Resolution, UNITS } from "@magi/core";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 
+import { createFlickerPlan, type FlickerPlan } from "../src/flicker.ts";
 import { type BoardState, MagiBoard } from "./magi-board.tsx";
 
 import styles from "./resolution-form.module.css";
 
 type State =
   | { kind: "idle" }
-  | { kind: "loading" }
+  | { kind: "loading"; flicker: { plan: FlickerPlan; name: string } }
   | { kind: "done"; resolution: Resolution }
   | { kind: "error"; message: string };
 
@@ -28,9 +29,15 @@ export function ResolutionForm() {
   const [proposition, setProposition] = useState("");
   const [unanimous, setUnanimous] = useState(false);
   const [state, setState] = useState<State>({ kind: "idle" });
+  // 採決ごとに点滅の予定を作り直す（D18）。キーフレームの名前が前の採決と重ならないよう、採決の数を数える
+  const votes = useRef(0);
 
   async function submit(): Promise<void> {
-    setState({ kind: "loading" });
+    votes.current += 1;
+    setState({
+      kind: "loading",
+      flicker: { plan: createFlickerPlan(Math.random), name: `magi-flicker-${votes.current}` },
+    });
     let res: Response;
     try {
       res = await fetch("/api/resolutions", {
@@ -76,6 +83,7 @@ export function ResolutionForm() {
       <MagiBoard
         state={boardState(state)}
         resolution={state.kind === "done" ? state.resolution : undefined}
+        flicker={state.kind === "loading" ? state.flicker : undefined}
       />
 
       <form className={styles.console} onSubmit={onSubmit}>

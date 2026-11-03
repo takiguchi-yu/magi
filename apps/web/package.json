@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "magi の画面（Next.js）",
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
