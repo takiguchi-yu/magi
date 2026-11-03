@@ -65,7 +65,8 @@ await evaluate(`
 `);
 await sleep(300);
 await evaluate(`document.querySelector("button[type=submit]").click(); "ok"`);
-await sleep(1500);
+// 離反の演出（spec.md の D11・D13）が終わって警告文が出るまで待つ
+await sleep(3000);
 
 // 開発サーバーの印（左下の N）を消し、入力欄のフォーカスを外す
 await evaluate(

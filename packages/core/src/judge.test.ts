@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { judgeUnit, resolve } from "./judge.ts";
+import { judgeUnit, resolve, soleDissenter } from "./judge.ts";
 import type { JudgedUnit, VotingRule, UnitId, Verdict } from "./schema.ts";
 
 const report = (score: number, condition: string | null = null) => ({
@@ -111,4 +111,47 @@ test("R30: 採点したモデル名があれば判定に引き継ぎ、無けれ
     "gemini-3.7-flash",
   );
   assert.equal("model" in judgeUnit("LOGIC", 1, report(2)), false);
+});
+
+test("D17: 反対がちょうど 1 つなら、その識別名を返す", () => {
+  const units = [
+    judged("LOGIC", "APPROVE"),
+    judged("GUARDIAN", "APPROVE"),
+    judged("VISIONARY", "DENY"),
+  ];
+  assert.equal(soleDissenter({ units }), "VISIONARY");
+  const guardianOnly = [
+    judged("LOGIC", "APPROVE"),
+    judged("GUARDIAN", "DENY"),
+    judged("VISIONARY", "APPROVE"),
+  ];
+  assert.equal(soleDissenter({ units: guardianOnly }), "GUARDIAN");
+});
+
+test("D17: 反対が 0 か 2 つ以上なら null を返す", () => {
+  for (const n of [3, 1, 0]) {
+    assert.equal(soleDissenter({ units: withApprovals(n) }), null, `賛成 ${n}`);
+  }
+});
+
+test("D17: 採決規則によらず、全会一致で否決された決議でも反対が 1 つなら返す", () => {
+  const units = [
+    judged("LOGIC", "APPROVE"),
+    judged("GUARDIAN", "APPROVE"),
+    judged("VISIONARY", "DENY"),
+  ];
+  const resolution = resolve("議案", "UNANIMOUS", units);
+  assert.equal(resolution.final_decision, "REJECTED");
+  assert.equal(soleDissenter(resolution), "VISIONARY");
+});
+
+test("契約: soleDissenter は引数を変更しない", () => {
+  const units = [
+    judged("LOGIC", "APPROVE"),
+    judged("GUARDIAN", "APPROVE"),
+    judged("VISIONARY", "DENY"),
+  ];
+  const before = structuredClone(units);
+  soleDissenter({ units });
+  assert.deepEqual(units, before);
 });

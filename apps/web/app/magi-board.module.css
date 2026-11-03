@@ -219,3 +219,150 @@
     grid-row: 1;
   }
 }
+
+/*
+ * 離反の演出（D10〜D15）。反対が CASPER-3 だけの決議で、CASPER-3 を --hold だけ遅らせて切り替え、
+ * --shake の間ノイズで震わせてから警告文を出す。時間差は JavaScript ではなくアニメーションの遅延で付ける。
+ */
+.board {
+  --hold: 1s;
+  --shake: 0.6s;
+}
+
+/* D12: 遅らせる値。待つ間の値（pending）と本当の値（final）を同じ升目に重ね、--hold で入れ替える */
+.held {
+  display: inline-grid;
+}
+
+.held > * {
+  grid-area: 1 / 1;
+}
+
+.verdict .held {
+  justify-items: center;
+  align-items: center;
+}
+
+.heldPending {
+  animation: hide 0s linear var(--hold) forwards;
+}
+
+.heldFinal {
+  animation: reveal 0s linear var(--hold) backwards;
+}
+
+.pendingVerdict {
+  font-size: 9cqi;
+}
+
+@keyframes hide {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes reveal {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* D11: --hold の間は採決中と同じ見た目で点滅し（0.5 秒 × 2 回）、そのあと赤に切り替わって震える */
+.defected {
+  animation:
+    hold-tone 0s linear var(--hold) backwards,
+    defect-blink 0.5s steps(2, jump-none) 0s 2,
+    glitch var(--shake) steps(1, end) var(--hold);
+}
+
+/*
+ * 採決中の点滅（deliberate）と中身は同じだが、名前を分ける。同じ名前だと、採決中から続く
+ * アニメーションとして扱われて再生位置が引き継がれ、採決が 1 秒を超えると決議の時点で点滅が終わっている
+ * （CSS Animations Level 1 の animation-name）。
+ */
+@keyframes defect-blink {
+  from {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  to {
+    background: var(--orange);
+    color: var(--ink);
+  }
+}
+
+@keyframes hold-tone {
+  from {
+    background: var(--idle);
+    color: var(--orange);
+  }
+}
+
+@keyframes glitch {
+  0% {
+    transform: translate(-3%, 1%);
+    filter: brightness(1.8) saturate(0.4);
+  }
+  17% {
+    transform: translate(3%, -2%) skewX(-6deg);
+    filter: none;
+  }
+  33% {
+    transform: translate(-2%, 0);
+    filter: brightness(1.4) hue-rotate(-25deg);
+  }
+  50% {
+    transform: translate(2%, 2%) skewX(4deg);
+    filter: none;
+  }
+  67% {
+    transform: translate(-1%, -1%);
+    filter: brightness(1.6);
+  }
+  83% {
+    transform: translate(1%, 0);
+    filter: none;
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+/* D13: 警告文の行。どの状態でも同じ高さを取り、警告文が出ても下の図がずれないようにする */
+.warningSlot {
+  --warning-size: clamp(14px, 3.4cqi, 22px);
+  min-height: calc(var(--warning-size) * 1.2 + 12px);
+  margin: -6px 0 10px;
+}
+
+/* D13: 震えが終わってから出し、次の採決まで残す。斜線の帯の上でも文字のコントラストが 4.5:1 を超える濃さにする */
+.warning {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 2px solid var(--red);
+  background: repeating-linear-gradient(-45deg, rgb(242 41 28 / 12%) 0 8px, transparent 8px 16px);
+  color: var(--red);
+  font-size: var(--warning-size);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  animation: reveal 0s linear calc(var(--hold) + var(--shake)) backwards;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* D15: 動きを減らす設定では点滅と震えを出さず、--hold のあとに切り替えるだけにする */
+@media (prefers-reduced-motion: reduce) {
+  .defected {
+    animation: hold-tone 0s linear var(--hold) backwards;
+  }
+}

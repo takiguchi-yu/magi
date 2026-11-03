@@ -1,5 +1,7 @@
-// 審議の表示（.scratch/web-design/spec.md の D1〜D7）。状態を持たず、決議と状態だけから見た目を決める。
-import { type JudgedUnit, type Resolution, type UnitId, UNITS } from "@magi/core";
+// 審議の表示（.scratch/web-design/spec.md の D1〜D16）。状態を持たず、決議と状態だけから見た目を決める。
+// 離反の演出（D10〜D15）の時間差は、CSS のアニメーションの遅延で付ける（magi-board.module.css の --hold・--shake）。
+import { type JudgedUnit, type Resolution, soleDissenter, type UnitId, UNITS } from "@magi/core";
+import type { ReactNode } from "react";
 
 import styles from "./magi-board.module.css";
 
@@ -20,12 +22,49 @@ const LAYOUT: { id: UnitId; position: "top" | "left" | "right" }[] = [
   { id: "LOGIC", position: "right" },
 ];
 
+/** 離反の演出を出すユニット。劇中で 1 台だけ自爆を拒んだ CASPER-3 に当たる。 */
+const DEFECTOR: UnitId = "VISIONARY";
+
+const LOADING_MOTION = "DELIBERATING 審議中";
+
+/** D14: 読み上げ用の状態表示に入れる文。決議が出た時点で入れる（見た目の時間差は待たない）。 */
+function announcement(state: BoardState, resolution: Resolution | undefined, defection: boolean) {
+  if (state === "loading") return "審議中";
+  if (state !== "done" || resolution === undefined) return "";
+  const decision = resolution.final_decision === "PASSED" ? "可決" : "否決";
+  return defection ? `決議: ${decision}。CASPER-3 だけが反対` : `決議: ${decision}`;
+}
+
 function motion(state: BoardState, resolution: Resolution | undefined): string {
-  if (state === "loading") return "DELIBERATING 審議中";
+  if (state === "loading") return LOADING_MOTION;
   if (state === "done" && resolution !== undefined) {
     return resolution.final_decision === "PASSED" ? "PASSED 可決" : "REJECTED 否決";
   }
   return "STANDBY 待機";
+}
+
+/**
+ * D12: hold のときは、--hold の間 pending を見せてから children に切り替える。
+ * 2 つを同じ升目に重ねるので、切り替わっても幅が変わらない。
+ */
+function Held({
+  hold,
+  pending,
+  children,
+}: {
+  hold: boolean;
+  pending: ReactNode;
+  children: ReactNode;
+}) {
+  if (!hold) return <>{children}</>;
+  return (
+    <span className={styles.held}>
+      <span className={styles.heldPending} aria-hidden="true">
+        {pending}
+      </span>
+      <span className={styles.heldFinal}>{children}</span>
+    </span>
+  );
 }
 
 function Panel({
@@ -33,11 +72,14 @@ function Panel({
   position,
   state,
   judged,
+  defected,
 }: {
   id: UnitId;
   position: "top" | "left" | "right";
   state: BoardState;
   judged: JudgedUnit | undefined;
+  /** D11: このパネルが離反の演出で遅れて切り替わるか */
+  defected: boolean;
 }) {
   const unit = unitOf(id);
   const verdict =
@@ -58,9 +100,17 @@ function Panel({
           : styles.deny;
   const label = `${unit.displayName}: ${verdict}${judged === undefined ? "" : `（採点 ${signed(judged.score)}）`}`;
   return (
-    <div className={`${styles.panel} ${styles[position]} ${tone}`} role="img" aria-label={label}>
+    <div
+      className={`${styles.panel} ${styles[position]} ${tone} ${defected ? styles.defected : ""}`}
+      role="img"
+      aria-label={label}
+    >
       {position === "top" && <span className={styles.name}>{unit.displayName}</span>}
-      <span className={styles.verdict}>{verdict}</span>
+      <span className={styles.verdict}>
+        <Held hold={defected} pending={<span className={styles.pendingVerdict}>審議中</span>}>
+          {verdict}
+        </Held>
+      </span>
       {position !== "top" && <span className={styles.name}>{unit.displayName}</span>}
     </div>
   );
@@ -71,6 +121,9 @@ export function MagiBoard({ state, resolution }: Props) {
     state === "done" ? resolution?.units.find((u) => u.id === id) : undefined;
   const rule = resolution?.voting_rule ?? "—";
   const models = [...new Set(resolution?.units.flatMap((u) => (u.model ? [u.model] : [])) ?? [])];
+  // D10: 採決規則によらず、反対が CASPER-3 だけの決議で演出を出す
+  const defection =
+    state === "done" && resolution !== undefined && soleDissenter(resolution) === DEFECTOR;
 
   return (
     <section className={styles.board} aria-label="MAGI の審議">
@@ -83,11 +136,23 @@ export function MagiBoard({ state, resolution }: Props) {
         <span className={styles.bars} aria-hidden="true" />
         <span className={styles.titleText}>
           <span>RESULT OF THE DELIBERATION</span>
-          <span className={styles.motion} aria-live="polite">
-            MOTION: {motion(state, resolution)}
+          <span className={styles.motion}>
+            MOTION:{" "}
+            <Held hold={defection} pending={LOADING_MOTION}>
+              {motion(state, resolution)}
+            </Held>
           </span>
         </span>
       </h2>
+
+      {/* D13: 警告文の行はいつも確保し、出たときに画面がずれないようにする。見た目だけの文なので読み上げない */}
+      <div className={styles.warningSlot} aria-hidden="true">
+        {defection && <span className={styles.warning}>WARNING: CASPER-3 DEFECTED</span>}
+      </div>
+      {/* D14: 読み上げ用の状態表示はいつも置き、中身の文だけを替える（後から足した要素は読まれないことがある） */}
+      <p className={styles.srOnly} role="status">
+        {announcement(state, resolution, defection)}
+      </p>
 
       <div className={styles.stage}>
         <dl className={styles.info}>
@@ -99,9 +164,11 @@ export function MagiBoard({ state, resolution }: Props) {
           <dd>{models.length > 0 ? models.join(" / ") : "—"}</dd>
           <dt>APPROVALS:</dt>
           <dd>
-            {resolution !== undefined && state === "done"
-              ? `${resolution.units.filter((u) => u.verdict === "APPROVE").length} / 3`
-              : "—"}
+            <Held hold={defection} pending="—">
+              {resolution !== undefined && state === "done"
+                ? `${resolution.units.filter((u) => u.verdict === "APPROVE").length} / 3`
+                : "—"}
+            </Held>
           </dd>
         </dl>
 
@@ -113,7 +180,14 @@ export function MagiBoard({ state, resolution }: Props) {
             <line x1="40" y1="77" x2="60" y2="77" />
           </svg>
           {LAYOUT.map(({ id, position }) => (
-            <Panel key={id} id={id} position={position} state={state} judged={judgedOf(id)} />
+            <Panel
+              key={id}
+              id={id}
+              position={position}
+              state={state}
+              judged={judgedOf(id)}
+              defected={defection && id === DEFECTOR}
+            />
           ))}
           <div className={styles.core} aria-hidden="true">
             MAGI
@@ -123,13 +197,20 @@ export function MagiBoard({ state, resolution }: Props) {
         <dl className={styles.info}>
           {LAYOUT.map(({ id }) => {
             const judged = judgedOf(id);
+            const hold = defection && id === DEFECTOR;
             return (
               <div key={id} className={styles.infoGroup}>
                 <dt>{unitOf(id).displayName}</dt>
                 <dd>
-                  SCORE: {judged === undefined ? "—" : signed(judged.score)}
+                  SCORE:{" "}
+                  <Held hold={hold} pending="—">
+                    {judged === undefined ? "—" : signed(judged.score)}
+                  </Held>
                   <br />
-                  THRESHOLD: {judged === undefined ? "—" : signed(judged.threshold)}
+                  THRESHOLD:{" "}
+                  <Held hold={hold} pending="—">
+                    {judged === undefined ? "—" : signed(judged.threshold)}
+                  </Held>
                 </dd>
               </div>
             );

@@ -56,3 +56,12 @@ export function resolve(
     units: [...judged],
   };
 }
+
+/**
+ * .scratch/web-design/spec.md の D17: 反対がちょうど 1 つの決議なら、反対したユニットの識別名を返す。
+ * 反対が 0 か 2 つ以上なら null。採決規則と決議（可決・否決）は見ない。
+ */
+export function soleDissenter(resolution: Pick<Resolution, "units">): UnitId | null {
+  const dissenters = resolution.units.filter((unit) => unit.verdict === "DENY");
+  return dissenters.length === 1 ? dissenters[0]!.id : null;
+}
