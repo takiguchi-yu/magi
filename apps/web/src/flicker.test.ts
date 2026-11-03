@@ -42,7 +42,7 @@ function brightEvents(plan: FlickerPlan): { start: number; end: number; size: nu
   return [...byStart].map(([start, e]) => ({ start, ...e })).sort((a, b) => a.start - b.start);
 }
 
-test("D19: 明るい光は 0.375 秒で、1〜3 枚が同時に光り、光り始めの間隔は 1.25〜2.0 秒（継ぎ目は 1.25 秒以上）", () => {
+test(`D19: 明るい光は ${R.lit} 秒で、1〜3 枚が同時に光り、光り始めの間隔は ${R.gapMin}〜${R.gapMax} 秒（継ぎ目は ${R.gapMin} 秒以上）`, () => {
   for (const plan of plans) {
     const events = brightEvents(plan);
     for (const e of events) {
@@ -58,7 +58,7 @@ test("D19: 明るい光は 0.375 秒で、1〜3 枚が同時に光り、光り�
   }
 });
 
-test("D20: 4 秒以内に 3 枚同時、8 秒以内に 1 枚だけと 2 枚同時の光がある", () => {
+test(`D20: ${R.tripleBy} 秒以内に 3 枚同時、${R.varietyBy} 秒以内に 1 枚だけと 2 枚同時の光がある`, () => {
   for (const plan of plans) {
     const events = brightEvents(plan);
     assert.ok(events.some((e) => e.size === 3 && e.end <= R.tripleBy + EPS));
@@ -67,7 +67,7 @@ test("D20: 4 秒以内に 3 枚同時、8 秒以内に 1 枚だけと 2 枚同�
   }
 });
 
-test("D21: ほのかなちらつきは 0.15 秒ずつ 2〜4 回続き、そのパネルの明るい光と 0.15 秒以上離れる", () => {
+test(`D21: ほのかなちらつきは ${R.dimOn.toFixed(3)} 秒ずつ ${R.dimBurstMin}〜${R.dimBurstMax} 回続き、そのパネルの明るい光と ${R.dimMargin.toFixed(3)} 秒以上離れる`, () => {
   for (const plan of plans) {
     for (const position of POSITIONS) {
       const dims = plan.segments[position].filter((s) => s.kind === "dim");
@@ -95,7 +95,7 @@ test("D21: ほのかなちらつきは 0.15 秒ずつ 2〜4 回続き、その�
   }
 });
 
-test("契約: 各パネルの区間は 0〜20 秒に収まり、重ならない。同じ種なら同じ予定になる", () => {
+test(`契約: 各パネルの区間は 0〜${R.period} 秒に収まり、重ならない。同じ種なら同じ予定になる`, () => {
   for (const plan of plans) {
     assert.equal(plan.period, R.period);
     for (const position of POSITIONS) {
@@ -139,7 +139,23 @@ test("D22: 採決の始まり・決議の切り替わり・すぐ次の採決を
 });
 
 test("契約: random が定数を返しても予定を作り終える", () => {
-  for (const c of [0, 0.5, 0.999]) assert.doesNotThrow(() => createFlickerPlan(() => c));
+  for (const c of [0, 0.5, 0.999, 1 - 2 ** -53]) {
+    const plan = createFlickerPlan(() => c);
+    // 1 に限りなく近い定数では、3 番目の光が varietyBy ちょうどに光り終える（D20 の最悪の場合）
+    const events = brightEvents(plan);
+    assert.ok(
+      events.some((e) => e.size === 3 && e.end <= R.tripleBy + EPS),
+      `定数 ${c}: 3 枚同時`,
+    );
+    assert.ok(
+      events.some((e) => e.size === 1 && e.end <= R.varietyBy + EPS),
+      `定数 ${c}: 1 枚だけ`,
+    );
+    assert.ok(
+      events.some((e) => e.size === 2 && e.end <= R.varietyBy + EPS),
+      `定数 ${c}: 2 枚同時`,
+    );
+  }
 });
 
 test("flickerKeyframes: 3 枚ぶんのキーフレームを、時刻の順に 0% から 100% まで出す", () => {

@@ -179,7 +179,7 @@
   background: var(--idle);
   color: var(--orange);
   animation-name: var(--flicker-name, none);
-  animation-duration: var(--flicker-period, 20s);
+  animation-duration: var(--flicker-period, 30s);
   animation-timing-function: steps(1, end);
   animation-iteration-count: infinite;
 }

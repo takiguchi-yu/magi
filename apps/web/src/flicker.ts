@@ -20,25 +20,40 @@ export interface FlickerPlan {
 
 export const POSITIONS: readonly FlickerPosition[] = ["top", "left", "right"];
 
+/**
+ * テンポ。時間の決まりごとをまとめて伸ばす倍率で、大きいほどゆったりする
+ * （2026-11-04 に「点滅はもっとゆっくりでも良い」で 1.0 から 1.5 にした）。
+ */
+export const TEMPO = 1.5;
+
+const firstMax = 1.0 * TEMPO;
+const gapMax = 2.0 * TEMPO;
+const lit = 0.375 * TEMPO;
+
 /** 予定の決まりごと（D19〜D21）。秒で書く */
 export const FLICKER_RULES = {
-  period: 20,
-  lit: 0.375,
-  gapMin: 1.25,
-  gapMax: 2.0,
-  firstMin: 0.4,
-  firstMax: 1.0,
-  dimOn: 0.15,
-  dimOff: 0.15,
+  period: 20 * TEMPO,
+  lit,
+  gapMin: 1.25 * TEMPO,
+  gapMax,
+  firstMin: 0.4 * TEMPO,
+  firstMax,
+  dimOn: 0.15 * TEMPO,
+  dimOff: 0.15 * TEMPO,
+  dimFirstMin: 0.2 * TEMPO,
+  dimFirstMax: 1.5 * TEMPO,
   dimBurstMin: 2,
   dimBurstMax: 4,
-  dimGapMin: 1.5,
-  dimGapMax: 4.0,
-  dimMargin: 0.15,
+  dimGapMin: 1.5 * TEMPO,
+  dimGapMax: 4.0 * TEMPO,
+  dimMargin: 0.15 * TEMPO,
   /** この時刻までに光り終える 3 枚同時の光を入れる（D20） */
-  tripleBy: 4,
-  /** この時刻までに光り終える 1 枚だけ・2 枚同時の光を入れる（D20） */
-  varietyBy: 8,
+  tripleBy: 4 * TEMPO,
+  /**
+   * この時刻までに光り終える 1 枚だけ・2 枚同時の光を入れる（D20）。最初の 3 回の光が必ず光り終える時刻
+   * （最初の光の遅いほうの端 + 間隔の上限 × 2 + 光の長さ）にして、3 枚同時と合わせて 3 種類が入るようにする
+   */
+  varietyBy: firstMax + 2 * gapMax + lit,
 } as const;
 
 type Random = () => number;
@@ -97,7 +112,8 @@ function assignGroups(random: Random, starts: readonly number[]): FlickerPositio
   const r = FLICKER_RULES;
   const groups: FlickerPosition[][] = [];
   for (const [i] of starts.entries()) groups.push(randomGroup(random, groups[i - 1]));
-  const early = (by: number) => starts.flatMap((s, i) => (s + r.lit <= by ? [i] : []));
+  // varietyBy は最悪の時刻ちょうどなので、浮動小数の丸めで漏れないよう少しだけ余裕を見る
+  const early = (by: number) => starts.flatMap((s, i) => (s + r.lit <= by + 1e-9 ? [i] : []));
   const triple = pick(random, early(r.tripleBy));
   groups[triple] = [...POSITIONS];
   const rest = early(r.varietyBy).filter((i) => i !== triple);
@@ -115,7 +131,7 @@ function assignGroups(random: Random, starts: readonly number[]): FlickerPositio
 function dimSegments(random: Random, lit: readonly FlickerSegment[]): FlickerSegment[] {
   const r = FLICKER_RULES;
   const out: FlickerSegment[] = [];
-  let at = between(random, 0.2, 1.5);
+  let at = between(random, r.dimFirstMin, r.dimFirstMax);
   for (;;) {
     const count = r.dimBurstMin + Math.floor(random() * (r.dimBurstMax - r.dimBurstMin + 1));
     const length = count * (r.dimOn + r.dimOff) - r.dimOff;
