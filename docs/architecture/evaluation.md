@@ -1,6 +1,6 @@
 # 評価の仕組み
 
-[設計の入口](../architecture.md)から分けた詳細。用語は [GLOSSARY.md](../../GLOSSARY.md) にある。
+全体の構成は [system.md](system.md)、用語は [GLOSSARY.md](../../GLOSSARY.md) にある。
 
 | | 動作確認（`pnpm smoke`） | 較正（`pnpm calibrate`） |
 | --- | --- | --- |

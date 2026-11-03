@@ -1,6 +1,6 @@
 # 型（クラス図）
 
-[設計の入口](../architecture.md)から分けた詳細。用語は [GLOSSARY.md](../../GLOSSARY.md) にある。
+全体の構成は [system.md](system.md)、用語は [GLOSSARY.md](../../GLOSSARY.md) にある。
 
 TypeScript の型と関数型を、クラス図の記法で表す。`Scorer` は関数型で、テストでは偽物に差し替える（Strategy を関数として持つ形）。
 

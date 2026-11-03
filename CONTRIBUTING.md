@@ -15,7 +15,7 @@ MAGI を開発する人向けの手引きです。使い方は [README.md](READM
 | 文書 | 中身 |
 | --- | --- |
 | [docs/concept.md](docs/concept.md) | コンセプト（元にしたエヴァンゲリオンの MAGI System、受け継いだもの・変えたもの、設計の原則） |
-| [docs/architecture.md](docs/architecture.md) | 設計の入口（システム構成）。詳細は [docs/architecture/](docs/architecture/) に分けている（パッケージの依存、型、採決の流れ、再送とモデルの切り替え、評価の仕組み） |
+| [docs/architecture/](docs/architecture/) | 設計。[システム構成](docs/architecture/system.md)、[パッケージとファイルの依存](docs/architecture/packages.md)、[型（クラス図）](docs/architecture/types.md)、[採決の流れ](docs/architecture/voting-flow.md)、[採点役の再送とモデルの切り替え](docs/architecture/scorer-retry.md)、[評価の仕組み（動作確認と較正）](docs/architecture/evaluation.md) |
 | [GLOSSARY.md](GLOSSARY.md) | 用語（議案・判定・決議・付帯条件など） |
 | [docs/adr/](docs/adr/) | 戻しにくい判断とその理由（採点と判定を分けた理由など） |
 | [.scratch/phase1/](.scratch/phase1/) | 仕様（要件 R1〜）と作業の記録（動作確認・較正） |
@@ -34,7 +34,7 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 | `@magi/api` | `apps/api` | API（Hono）。CLI と同じ採決を `POST /resolutions` で受ける。仕様は `.scratch/api/spec.md` |
 | `@magi/web` | `apps/web` | 画面（Next.js）。MAGI の審議画面（3 枚の判定パネル）と議案の入力フォーム。見た目の仕様は `.scratch/web-design/spec.md`。`/api/*` を API のサーバーへ転送する（Gemini は直接呼ばない） |
 
-画面（`@magi/web`）を除くパッケージは `.ts` をそのまま公開し、ビルドの手順を持たない（Node はワークスペースのリンクを実体のパスに解決するので、`node_modules` の下の `.ts` を実行できない制限に当たらない）。画面は Next.js がビルドし、`@magi/core` は `next.config.ts` の `transpilePackages` で取り込む。依存の向きと型は [docs/architecture.md](docs/architecture.md) にある。
+画面（`@magi/web`）を除くパッケージは `.ts` をそのまま公開し、ビルドの手順を持たない（Node はワークスペースのリンクを実体のパスに解決するので、`node_modules` の下の `.ts` を実行できない制限に当たらない）。画面は Next.js がビルドし、`@magi/core` は `next.config.ts` の `transpilePackages` で取り込む。依存の向きは [docs/architecture/packages.md](docs/architecture/packages.md)、型は [docs/architecture/types.md](docs/architecture/types.md) にある。
 
 ## 環境
 

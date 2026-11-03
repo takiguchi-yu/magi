@@ -1,17 +1,6 @@
-# 設計
+# システム構成
 
-MAGI の構成・型・処理の流れの入口。考え方は [concept.md](concept.md)、用語は [GLOSSARY.md](../GLOSSARY.md)、戻しにくい判断の理由は [adr/](adr/)、要件（R1〜）は [.scratch/phase1/](../.scratch/phase1/) にある。
-
-| 文書 | 中身 |
-| --- | --- |
-| このページの「システム構成」 | 利用者から Gemini までの部品と、それぞれの役目 |
-| [architecture/packages.md](architecture/packages.md) | パッケージの依存と、パッケージの中のファイルの依存 |
-| [architecture/types.md](architecture/types.md) | 型（クラス図） |
-| [architecture/voting-flow.md](architecture/voting-flow.md) | 採決の流れ |
-| [architecture/scorer-retry.md](architecture/scorer-retry.md) | 採点役の再送とモデルの切り替え |
-| [architecture/evaluation.md](architecture/evaluation.md) | 評価の仕組み（動作確認と較正） |
-
-## システム構成
+MAGI の部品と、それぞれの役目。考え方は [concept.md](../concept.md)、用語は [GLOSSARY.md](../../GLOSSARY.md)、戻しにくい判断の理由は [adr/](../adr/)、要件（R1〜）は [.scratch/phase1/](../../.scratch/phase1/) にある。部品ごとの詳細は同じディレクトリの文書に分けている（一覧は [CONTRIBUTING.md](../../CONTRIBUTING.md) の文書の表）。
 
 ```mermaid
 graph LR

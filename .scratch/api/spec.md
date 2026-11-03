@@ -1,6 +1,6 @@
 # API と画面からの採決
 
-CLI と同じ採決を HTTP の API（`apps/api`）で受け、画面（`apps/web`）のフォームから実行できるようにする。用語は `GLOSSARY.md`、構成は `docs/architecture.md`。
+CLI と同じ採決を HTTP の API（`apps/api`）で受け、画面（`apps/web`）のフォームから実行できるようにする。用語は `GLOSSARY.md`、構成は `docs/architecture/system.md`。
 
 **Status:** 実装済み（2026-11-02）
 **Blocked by:** なし

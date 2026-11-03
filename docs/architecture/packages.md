@@ -1,6 +1,6 @@
 # パッケージの依存
 
-[設計の入口](../architecture.md)から分けた詳細。用語は [GLOSSARY.md](../../GLOSSARY.md) にある。
+全体の構成は [system.md](system.md)、用語は [GLOSSARY.md](../../GLOSSARY.md) にある。
 
 pnpm workspaces のモノレポで、`packages/` は共有するもの、`apps/` は実行するもの。矢印は「値として import する」向き（型だけの import は実行時の依存にならないので数えない）。下の 2 つのパッケージは何にも依存せず、外部 API に触れるのは `@magi/gemini` だけ。
 

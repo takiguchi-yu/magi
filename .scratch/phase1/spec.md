@@ -4,7 +4,7 @@
 用語は `GLOSSARY.md`、採点と判定を分けた理由は `docs/adr/0001-score-own-axis-and-threshold-in-code.md`。
 
 **Status:** 完了（2026-11-02。関心事を領域を問わない言葉にした後の動作確認も合格）
-> 2026-11-02 にモノレポに再編した。下の「設計パス」の表のパス（`src/...`）は再編の前のもの。今の置き場所は `CONTRIBUTING.md` の「構成」と `docs/architecture.md` にある。
+> 2026-11-02 にモノレポに再編した。下の「設計パス」の表のパス（`src/...`）は再編の前のもの。今の置き場所は `CONTRIBUTING.md` の「構成」と `docs/architecture/` にある。
 
 **Blocked by:** なし
 

@@ -1,6 +1,6 @@
 # 採決の流れ
 
-[設計の入口](../architecture.md)から分けた詳細。用語は [GLOSSARY.md](../../GLOSSARY.md) にある。
+全体の構成は [system.md](system.md)、用語は [GLOSSARY.md](../../GLOSSARY.md) にある。
 
 ```mermaid
 sequenceDiagram

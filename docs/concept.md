@@ -1,6 +1,6 @@
 # コンセプト
 
-MAGI は、迷っている判断を 1 文の議案にして渡すと、3 つのユニットがそれぞれ自分の価値軸だけで採点し、可決か否決かを言い切る道具。『新世紀エヴァンゲリオン』に登場する MAGI System をイメージしている。用語は [GLOSSARY.md](../GLOSSARY.md)、構成は [architecture.md](architecture.md) にある。
+MAGI は、迷っている判断を 1 文の議案にして渡すと、3 つのユニットがそれぞれ自分の価値軸だけで採点し、可決か否決かを言い切る道具。『新世紀エヴァンゲリオン』に登場する MAGI System をイメージしている。用語は [GLOSSARY.md](../GLOSSARY.md)、構成は [architecture/system.md](architecture/system.md) にある。
 
 ## 仕組みの全体
 
