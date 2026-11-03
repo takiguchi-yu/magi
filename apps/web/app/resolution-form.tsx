@@ -1,8 +1,13 @@
 "use client";
 
 // 議案を入れて API に採決させ、決議を表示するフォーム（.scratch/api/spec.md の R14〜R17）。
+// 審議の見た目は MagiBoard（.scratch/web-design/spec.md）に任せ、ここは入力・送信・状態の遷移を持つ。
 import { type Resolution, UNITS } from "@magi/core";
 import { type FormEvent, useState } from "react";
+
+import { type BoardState, MagiBoard } from "./magi-board.tsx";
+
+import styles from "./resolution-form.module.css";
 
 type State =
   | { kind: "idle" }
@@ -12,6 +17,12 @@ type State =
 
 const displayName = (id: string): string => UNITS.find((u) => u.id === id)?.displayName ?? id;
 const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
+
+function boardState(state: State): BoardState {
+  if (state.kind === "loading") return "loading";
+  if (state.kind === "done") return "done";
+  return "idle";
+}
 
 export function ResolutionForm() {
   const [proposition, setProposition] = useState("");
@@ -61,23 +72,31 @@ export function ResolutionForm() {
 
   const loading = state.kind === "loading";
   return (
-    <section>
-      <form onSubmit={onSubmit}>
-        <p>
+    <>
+      <MagiBoard
+        state={boardState(state)}
+        resolution={state.kind === "done" ? state.resolution : undefined}
+      />
+
+      <form className={styles.console} onSubmit={onSubmit}>
+        <label className={styles.label} htmlFor="proposition">
+          PROPOSITION 議案
+        </label>
+        <p className={styles.notice}>
           {/* R17 */}
           議案は Gemini API に送られます。個人情報・機密・固有名・金額・社名は書かないでください。
         </p>
         <textarea
-          aria-label="議案"
+          id="proposition"
+          className={styles.textarea}
           placeholder="例: 週 1 回の在宅勤務を週 3 回に増やす"
           value={proposition}
           onChange={(e) => setProposition(e.target.value)}
           rows={3}
-          cols={60}
           required
         />
-        <div>
-          <label>
+        <div className={styles.row}>
+          <label className={styles.check}>
             <input
               type="checkbox"
               checked={unanimous}
@@ -85,33 +104,54 @@ export function ResolutionForm() {
             />
             全会一致で採決する
           </label>
+          {/* R15 */}
+          <button
+            type="submit"
+            className={styles.button}
+            disabled={loading || proposition.trim() === ""}
+          >
+            {loading ? "採決中…" : "採決する"}
+          </button>
         </div>
-        {/* R15 */}
-        <button type="submit" disabled={loading || proposition.trim() === ""}>
-          {loading ? "採決中…" : "採決する"}
-        </button>
       </form>
-      {state.kind === "error" && <p role="alert">{state.message}</p>}
+
+      {state.kind === "error" && (
+        <p className={styles.alert} role="alert">
+          {state.message}
+        </p>
+      )}
       {state.kind === "done" && <ResolutionView resolution={state.resolution} />}
-    </section>
+    </>
   );
 }
 
 /** R14: 決議・各ユニットの採点・判定・理由・付帯条件を出す。 */
 function ResolutionView({ resolution }: { resolution: Resolution }) {
+  const passed = resolution.final_decision === "PASSED";
   return (
-    <article>
-      <h2>決議: {resolution.final_decision === "PASSED" ? "可決" : "否決"}</h2>
-      <p>採決規則: {resolution.voting_rule === "UNANIMOUS" ? "全会一致" : "過半数"}</p>
-      <ul>
+    <article className={styles.report}>
+      <h2 className={`${styles.decision} ${passed ? styles.passed : styles.rejected}`}>
+        決議: {passed ? "可決" : "否決"}
+      </h2>
+      <p className={styles.meta}>
+        採決規則: {resolution.voting_rule === "UNANIMOUS" ? "全会一致" : "過半数"}
+      </p>
+      <ul className={styles.units}>
         {resolution.units.map((unit) => (
-          <li key={unit.id}>
-            <strong>
-              {displayName(unit.id)}（{unit.id}）
-            </strong>{" "}
-            採点 {signed(unit.score)} / 閾値 {signed(unit.threshold)}{" "}
-            {unit.verdict === "APPROVE" ? "賛成" : "反対"}
-            {unit.model !== undefined && `（${unit.model}）`}
+          <li
+            key={unit.id}
+            className={`${styles.unit} ${unit.verdict === "APPROVE" ? styles.approve : styles.deny}`}
+          >
+            <p className={styles.unitHead}>
+              <strong>
+                {displayName(unit.id)}（{unit.id}）
+              </strong>
+              <span>
+                採点 {signed(unit.score)} / 閾値 {signed(unit.threshold)}{" "}
+                {unit.verdict === "APPROVE" ? "賛成" : "反対"}
+                {unit.model !== undefined && `（${unit.model}）`}
+              </span>
+            </p>
             <p>理由: {unit.reasoning}</p>
             {unit.condition !== null && <p>付帯条件: {unit.condition}</p>}
           </li>
@@ -119,8 +159,8 @@ function ResolutionView({ resolution }: { resolution: Resolution }) {
       </ul>
       {resolution.user_conditions.length > 0 && (
         <>
-          <h3>可決の付帯条件（あなたが履行する）</h3>
-          <ul>
+          <h3 className={styles.conditionsTitle}>可決の付帯条件（あなたが履行する）</h3>
+          <ul className={styles.conditions}>
             {resolution.user_conditions.map((c) => (
               <li key={c}>{c}</li>
             ))}

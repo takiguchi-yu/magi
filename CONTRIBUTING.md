@@ -31,7 +31,7 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 | `@magi/cli` | `apps/cli` | CLI |
 | `@magi/eval` | `apps/eval` | 動作確認と較正。議案は `apps/eval/cases/` |
 | `@magi/api` | `apps/api` | API（Hono）。CLI と同じ採決を `POST /resolutions` で受ける。仕様は `.scratch/api/spec.md` |
-| `@magi/web` | `apps/web` | 画面（Next.js）。議案の入力と結果表示の最小のフォーム。`/api/*` を API のサーバーへ転送する（Gemini は直接呼ばない） |
+| `@magi/web` | `apps/web` | 画面（Next.js）。MAGI の審議画面（3 枚の判定パネル）と議案の入力フォーム。見た目の仕様は `.scratch/web-design/spec.md`。`/api/*` を API のサーバーへ転送する（Gemini は直接呼ばない） |
 
 画面（`@magi/web`）を除くパッケージは `.ts` をそのまま公開し、ビルドの手順を持たない（Node はワークスペースのリンクを実体のパスに解決するので、`node_modules` の下の `.ts` を実行できない制限に当たらない）。画面は Next.js がビルドし、`@magi/core` は `next.config.ts` の `transpilePackages` で取り込む。依存の向きと型は [docs/architecture.md](docs/architecture.md) にある。
 

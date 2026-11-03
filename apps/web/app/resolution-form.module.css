@@ -1,0 +1,171 @@
+/* 議案の入力と、決議の詳細。審議画面の配色（globals.css の変数）に合わせる。 */
+.console {
+  margin-top: 24px;
+  padding: 12px 14px 14px;
+  border: 2px solid var(--orange);
+  border-radius: 4px;
+}
+
+.label {
+  display: block;
+  color: var(--orange);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.notice {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--orange);
+  border-radius: 2px;
+  background: #0b0b0b;
+  color: var(--text);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  resize: vertical;
+}
+
+.textarea::placeholder {
+  color: #a8835a;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.check input {
+  accent-color: var(--orange);
+  width: 18px;
+  height: 18px;
+}
+
+.button {
+  min-width: 140px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--orange);
+  color: var(--ink);
+  font-family: var(--font-mincho);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--orange-hot);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* キーボードで辿ったときの枠。clip-path を使う部品には付けない（枠ごと切れるため） */
+.textarea:focus-visible,
+.check input:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.alert {
+  margin: 16px 0 0;
+  padding: 8px 12px;
+  border: 2px solid var(--red);
+  color: #ff9a8f;
+  line-height: 1.5;
+}
+
+/* 決議の詳細 */
+.report {
+  margin-top: 24px;
+  line-height: 1.6;
+}
+
+.decision {
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 2px solid currentColor;
+  font-family: var(--font-mincho);
+  font-weight: 900;
+}
+
+.passed {
+  color: var(--cyan);
+}
+
+.rejected {
+  color: var(--red);
+}
+
+.meta {
+  margin: 6px 0 12px;
+  font-size: 14px;
+}
+
+.units {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unit {
+  padding: 8px 12px;
+  border-left: 6px solid;
+  background: #0b0b0b;
+}
+
+.unit p {
+  margin: 4px 0;
+}
+
+.approve {
+  border-left-color: var(--cyan);
+}
+
+.deny {
+  border-left-color: var(--red);
+}
+
+.unitHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--orange);
+}
+
+.conditionsTitle {
+  margin: 16px 0 4px;
+  color: var(--orange);
+  font-size: 16px;
+}
+
+.conditions {
+  margin: 0;
+  padding-left: 1.4em;
+}

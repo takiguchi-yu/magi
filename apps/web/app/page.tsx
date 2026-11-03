@@ -1,21 +1,28 @@
-// 画面。議案を入れて API（apps/api）に採決させ、結果を表示する。見た目は画面の設計のときに作り込む。
+// 画面。議案を入れて API（apps/api）に採決させ、MAGI の審議画面として結果を表示する。
 import { UNITS } from "@magi/core";
 
 import { ResolutionForm } from "./resolution-form.tsx";
 
+import styles from "./page.module.css";
+
 export default function Home() {
   return (
     <main>
-      <h1>MAGI</h1>
+      <h1 className={styles.srOnly}>MAGI</h1>
       <ResolutionForm />
-      <h2>3 つのユニット</h2>
-      <ul>
-        {UNITS.map((unit) => (
-          <li key={unit.id}>
-            {unit.displayName}（{unit.id}）: {unit.concerns.join("、")}
-          </li>
-        ))}
-      </ul>
+      <section className={styles.roster}>
+        <h2 className={styles.rosterTitle}>3 つのユニット</h2>
+        <ul className={styles.rosterList}>
+          {UNITS.map((unit) => (
+            <li key={unit.id}>
+              <strong>
+                {unit.displayName}（{unit.id}）
+              </strong>
+              <span>{unit.concerns.join("、")}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

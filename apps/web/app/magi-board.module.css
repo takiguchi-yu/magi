@@ -1,0 +1,221 @@
+/* 審議の表示。大きさは部品の幅に合わせて縮む（コンテナ単位 cqi）。 */
+.board {
+  container-type: inline-size;
+  color: var(--orange);
+  font-family: var(--font-condensed);
+}
+
+/* 左上の接続の表示 */
+.link {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 4px 10px;
+  border: 2px solid var(--orange);
+  border-radius: 4px;
+  font-size: clamp(11px, 2.6cqi, 15px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* 見出し（縦線と決議） */
+.title {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin: 18px 0 14px;
+  color: var(--orange-hot);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.bars {
+  flex: 0 0 auto;
+  width: clamp(18px, 4cqi, 28px);
+  background: repeating-linear-gradient(90deg, var(--orange-hot) 0 3px, transparent 3px 6px);
+}
+
+.titleText {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 2px solid var(--orange-hot);
+  font-size: clamp(14px, 3.6cqi, 22px);
+}
+
+.motion {
+  font-size: clamp(20px, 6cqi, 40px);
+  letter-spacing: 0.01em;
+}
+
+/* 左の値・中央の 3 枚・右の値 */
+.stage {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.info {
+  margin: 0;
+  font-size: clamp(10px, 2.2cqi, 14px);
+  line-height: 1.35;
+}
+
+.info dt {
+  font-weight: 700;
+}
+
+.info dd {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.infoGroup {
+  margin-bottom: 6px;
+}
+
+/*
+ * 中央の 3 枚。縦横比を固定した図として置き、幅に合わせて丸ごと縮める。
+ * 座標は幅 100 × 高さ 90 の図の座標で決め、left・width は x/100、top・height は y/90 に直す。
+ *   BALTHASAR-2: x 24〜76, y 0〜46。下の両角を 45° に切る（切り口 18）
+ *   CASPER-3:    x 0〜43,  y 40〜90。右上の角を 45° に切る（BALTHASAR-2 の切り口と平行）
+ *   MELCHIOR-1:  x 57〜100, y 40〜90。左上の角を 45° に切る
+ * 連結の帯（magi-board.tsx の svg）は、向かい合う辺の隙間に渡す。
+ */
+.triad {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 10 / 9;
+}
+
+.links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.links line {
+  stroke: var(--orange);
+  stroke-width: 5;
+}
+
+.panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2cqi;
+  color: var(--ink);
+}
+
+.top {
+  left: 24%;
+  top: 0;
+  width: 52%;
+  height: 51.11%;
+  justify-content: center;
+  padding-bottom: 12%;
+  clip-path: polygon(0 0, 100% 0, 100% 60.87%, 65.38% 100%, 34.62% 100%, 0 60.87%);
+}
+
+.left,
+.right {
+  top: 44.44%;
+  width: 43%;
+  height: 55.56%;
+  justify-content: flex-end;
+  padding-bottom: 10%;
+}
+
+.left {
+  left: 0;
+  clip-path: polygon(0 0, 46.51% 0, 100% 46%, 100% 100%, 0 100%);
+}
+
+.right {
+  left: 57%;
+  clip-path: polygon(0 46%, 53.49% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.name {
+  font-family: var(--font-condensed);
+  font-weight: 800;
+  font-size: 5cqi;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.verdict {
+  font-family: var(--font-mincho);
+  font-weight: 900;
+  font-size: 12cqi;
+  line-height: 1;
+}
+
+/* 判定ごとの色 */
+.approve {
+  background: var(--cyan);
+}
+
+.deny {
+  background: var(--red);
+}
+
+.idle {
+  background: var(--idle);
+  color: var(--idle-text);
+}
+
+.loading {
+  background: var(--idle);
+  color: var(--orange);
+  animation: deliberate 0.7s steps(2, jump-none) infinite;
+}
+
+@keyframes deliberate {
+  from {
+    background: var(--idle);
+    color: var(--orange);
+  }
+  to {
+    background: var(--orange);
+    color: var(--ink);
+  }
+}
+
+/* 「審議中」は 3 文字なので、2 文字の判定より小さくしてパネルの幅に収める */
+.loading .verdict {
+  font-size: 9cqi;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    animation: none;
+  }
+}
+
+/* 中央の MAGI。3 本の帯の中心（図の座標で x 50, y 55） */
+.core {
+  position: absolute;
+  left: 50%;
+  top: 61.11%;
+  translate: -50% -50%;
+  color: var(--orange);
+  font-family: var(--font-mincho);
+  font-weight: 900;
+  font-size: 6cqi;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+
+/* D7: 狭い画面では左右の値を 3 枚の下に回す */
+@container (max-width: 520px) {
+  .stage {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .triad {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+}

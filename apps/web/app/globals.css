@@ -1,6 +1,33 @@
-/* 雛形の最小限のスタイル。見た目は画面の設計のときに決める */
+/* 画面の配色とフォント。審議画面の色はここにまとめ、部品からは変数で参照する。 */
+:root {
+  --bg: #000000;
+  --orange: #f49a2c;
+  --orange-hot: #ff5a1f;
+  --cyan: #3ed2f4;
+  --red: #f2291c;
+  --idle: #0f2c35;
+  --idle-text: #5ec3da;
+  --ink: #000000;
+  --text: #f6c487;
+
+  --font-mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --font-condensed: "Arial Narrow", "Helvetica Neue", "Roboto Condensed", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  padding: 2rem;
-  font-family: system-ui, sans-serif;
+  padding: 24px 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-condensed);
+}
+
+main {
+  max-width: 1080px;
+  margin: 0 auto;
 }

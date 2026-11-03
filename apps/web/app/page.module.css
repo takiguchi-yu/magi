@@ -1,0 +1,38 @@
+/* 見出しは読み上げ用に残し、画面には出さない（審議画面の見出しが見た目の題になる） */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.roster {
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--orange);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.rosterTitle {
+  margin: 0 0 8px;
+  color: var(--orange);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.rosterList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rosterList strong {
+  display: block;
+  color: var(--orange);
+}
