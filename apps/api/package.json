@@ -9,10 +9,10 @@
     "start": "node src/server.ts"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.5",
+    "@hono/node-server": "^2.1.11",
     "@magi/core": "workspace:*",
     "@magi/env": "workspace:*",
     "@magi/gemini": "workspace:*",
-    "hono": "^4.13.16"
+    "hono": "^4.13.19"
   }
 }
