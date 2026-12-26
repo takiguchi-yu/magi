@@ -2,8 +2,8 @@
 
 MAGI の画面を一般公開する。費用を月 1,000 円までに収め、Cloudflare に置く。
 
-**Status:** 手元での実装と確認が済んだ。残りは初回の公開（手順 3）
-**Blocked by:** 公開に要るもの（末尾の「ユーザーが用意するもの」）と、公開してよいかのユーザーの確認
+**Status:** 公開済み（https://magi.higashi-kaijin.workers.dev ）。残りは「公開してから確かめること」の未達の 2 件
+**Blocked by:** なし
 
 ## 決めたこと（2026-11-04 と 2026-12-26、ユーザーとの問答で）
 
@@ -56,7 +56,7 @@ MAGI の画面を一般公開する。費用を月 1,000 円までに収め、Cl
 
 1. **採点の AI を選ぶ**: 済み（[gemma-trial.md](gemma-trial.md)）
 2. **公開サイトを手元で作り、確かめる**: 済み（[site-spec.md](site-spec.md)）
-3. **初回の公開**: ユーザーに確認してから、次の順に行う
+3. **初回の公開**: 済み（2026-12-26）。次の順に行った
    1. Worker の秘密の値（`GEMINI_API_KEY`・`IP_HASH_SECRET`）を Cloudflare に置く
    2. GitHub の Secrets（`CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`）と Variables（`SITE_URL`）を登録する
    3. main に push し、`pnpm wait-deploy` で本番に出たことを確かめる
@@ -75,12 +75,13 @@ MAGI の画面を一般公開する。費用を月 1,000 円までに収め、Cl
 
 公開してから確かめること:
 
-- [ ] 公開した URL で採決できる
-- [ ] main への push で検査が走り、通ったときだけ本番に出る
-- [ ] 共有カードの画像の URL が、公開先の URL になっている
-- [ ] Cloudflare のログに、議案と IP が出ない
-- [ ] CPU 時間が Workers Free の上限（1 回 10 ミリ秒、https://developers.cloudflare.com/workers/platform/limits/ ）に収まる。手元では測れない
-- [ ] Cloudflare のアカウントが Workers Free である（ダッシュボードで確かめる）
+- [x] 公開した URL で採決できる
+- [x] main への push で検査が走り、通ると本番に出る（検査が落ちたときに止まることは、手順の並びで決まり、実際には試していない）
+- [x] 共有カードの画像の URL が、公開先の URL になっている
+- [x] Cloudflare のログに、議案と IP が出ない（採決と 429 のとき Worker のログ出力は 0 件。呼び出しごとの自動の記録は設定で切ってある）
+- [ ] CPU 時間が Workers Free の上限（1 回 10 ミリ秒、https://developers.cloudflare.com/workers/platform/limits/ ）に余裕を持って収まる。**未達**: SDK をやめる前は 1 採決 14 ミリ秒（2 回）、やめた後は 10 ミリ秒（1 回、公開した直後の最初の採決）で、余裕が無い。採決しない 429 の応答は 1〜6 ミリ秒だが、起動直後と見られる 1 回は 13 ミリ秒だった。打ち切られた呼び出しは、測った範囲では 0 件。測るには `wrangler tail magi --format json` の `cpuTime` を見る。`outcome` が `exceededCpu` になったら、さらに軽くするか Workers Paid にする
+- [x] Cloudflare のアカウントが Workers Free である（ダッシュボードの Workers plans で確かめた）
+- [ ] Google AI Studio の自動チャージが切れている。**未達**: ユーザーが画面で確かめる
 
 ## ユーザーが用意するもの
 
