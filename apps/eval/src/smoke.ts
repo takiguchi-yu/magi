@@ -4,6 +4,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 
 import {
   convene,
@@ -16,7 +17,8 @@ import {
   type Unit,
 } from "@magi/core";
 import { loadDotEnv } from "@magi/env";
-import { createGeminiScorer, geminiGenerate } from "@magi/gemini";
+
+import { type SelectedScorer, selectScorer } from "./scorer.ts";
 
 export type ExpectedSign = "+" | "-";
 
@@ -164,22 +166,27 @@ export function formatReport(report: SmokeReport): string {
 
 if (import.meta.main) {
   loadDotEnv(); // R23
-  const apiKey = process.env["GEMINI_API_KEY"];
-  if (apiKey === undefined || apiKey === "") {
-    console.error(
-      "環境変数 GEMINI_API_KEY がありません。リポジトリ直下の .env か環境変数に設定してください。\n" +
-        "シェルに空の GEMINI_API_KEY があると .env より優先されます（unset GEMINI_API_KEY で外せます）。",
-    );
+  let casesPath: string | undefined;
+  let selected: SelectedScorer;
+  try {
+    const { values, positionals } = parseArgs({
+      options: { scorer: { type: "string", default: "gemini" } },
+      allowPositionals: true,
+    });
+    casesPath = positionals[0];
+    selected = await selectScorer(values.scorer, process.env);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
     process.exit(EXIT_RUN_ERROR);
   }
-  const path = process.argv[2] ?? fileURLToPath(new URL("../cases/smoke.json", import.meta.url));
+  const path = casesPath ?? fileURLToPath(new URL("../cases/smoke.json", import.meta.url));
   const cases = JSON.parse(readFileSync(path, "utf8")) as SmokeCase[];
   const stamp = new Date().toISOString().replaceAll(/[:.]/g, "-");
   const logPath = fileURLToPath(new URL(`../results/smoke-${stamp}.jsonl`, import.meta.url));
   mkdirSync(dirname(logPath), { recursive: true });
   const report = await runSmoke(
     cases,
-    createGeminiScorer({ generate: geminiGenerate(apiKey) }),
+    selected.scorer,
     UNITS,
     RUNS_PER_CASE,
     REQUIRED_HITS,
@@ -191,6 +198,9 @@ if (import.meta.main) {
     },
   );
   console.log(formatReport(report));
+  const usage = selected.usageReport();
+  if (usage !== "") console.log(usage);
   console.log(`採決ごとの記録: ${logPath}`);
+  await selected.dispose();
   process.exitCode = exitCodeFor(report);
 }

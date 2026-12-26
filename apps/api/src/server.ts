@@ -45,7 +45,9 @@ if (import.meta.main) {
     process.exit(1);
   }
   const scorer = createGeminiScorer({ generate: geminiGenerate(process.env["GEMINI_API_KEY"]!) });
-  serve({ fetch: createApp({ scorer }).fetch, port }, (info) => {
+  // 手元だけで動くので、原因を追えるようにエラーの中身をそのまま出す（site-spec の R9）
+  const app = createApp({ scorer, logError: (error) => console.error(error) });
+  serve({ fetch: app.fetch, port }, (info) => {
     console.log(`MAGI API: http://localhost:${info.port}`);
   });
 }

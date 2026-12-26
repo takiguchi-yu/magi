@@ -42,7 +42,7 @@ export class InvalidUnitReport extends Error {
   }
 }
 
-/** Gemini の構造化出力に渡す JSON Schema。範囲の強制は保証されないので parseUnitReport でも検査する。 */
+/** 採点役の構造化出力に渡す JSON Schema。範囲の強制は保証されないので parseUnitReport でも検査する。 */
 export const UNIT_REPORT_JSON_SCHEMA = {
   type: "object",
   properties: {
@@ -78,4 +78,16 @@ export function parseUnitReport(raw: unknown): UnitReport {
   }
   const trimmed = typeof condition === "string" ? condition.trim() : "";
   return { score, reasoning, condition: trimmed === "" ? null : trimmed };
+}
+
+/** 採点役の出力の文字列を JSON として読み、検査して UnitReport にする。空・JSON でない出力も InvalidUnitReport にする。 */
+export function parseUnitReportText(text: string | null | undefined): UnitReport {
+  if (text === undefined || text === null) throw new InvalidUnitReport("出力が空", text);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new InvalidUnitReport("出力が JSON ではない", text);
+  }
+  return parseUnitReport(raw);
 }

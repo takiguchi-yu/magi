@@ -7,3 +7,6 @@ packages:
 allowBuilds:
   "@google/genai": false
   protobufjs: false
+  # 次の 2 つは実行ファイルの確認と置き換え（起動を速くする）だけで、拒否しても wrangler と Workers AI の呼び出しは動いた
+  esbuild: false
+  workerd: false

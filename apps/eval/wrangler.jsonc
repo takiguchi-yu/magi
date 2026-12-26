@@ -1,0 +1,7 @@
+// 動作確認（pnpm smoke --scorer workers-ai）が、手元の Node から Workers AI を呼ぶための設定。配備はしない。
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "magi-eval",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI", "remote": true },
+}

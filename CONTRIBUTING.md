@@ -28,11 +28,13 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 | --- | --- | --- |
 | `@magi/core` | `packages/core` | 型・判定・採決・ユニットの定義。外部に依存しない（画面・CLI・評価から使う） |
 | `@magi/gemini` | `packages/gemini` | Gemini による採点役（`@google/genai`） |
+| `@magi/workers-ai` | `packages/workers-ai` | Cloudflare Workers AI（gemma-4）による採点役。今は動作確認だけが使う。仕様は `.scratch/launch/spec.md` |
 | `@magi/env` | `packages/env` | リポジトリ直下の `.env` を読む（CLI・評価・API が使う） |
 | `@magi/cli` | `apps/cli` | CLI |
 | `@magi/eval` | `apps/eval` | 動作確認と較正。議案は `apps/eval/cases/` |
-| `@magi/api` | `apps/api` | API（Hono）。CLI と同じ採決を `POST /resolutions` で受ける。仕様は `.scratch/api/spec.md` |
-| `@magi/web` | `apps/web` | 画面（Next.js）。MAGI の審議画面（3 枚の判定パネル）と議案の入力フォーム。見た目の仕様は `.scratch/web-design/spec.md`。`/api/*` を API のサーバーへ転送する（Gemini は直接呼ばない） |
+| `@magi/site` | `apps/site` | 公開サイト（Cloudflare Workers）。書き出した画面と API を 1 つの Worker から配り、1 日の回数を数える。仕様は `.scratch/launch/site-spec.md` |
+| `@magi/api` | `apps/api` | API（Hono）。CLI と同じ採決を `POST /resolutions` で受ける。手元のサーバーと公開サイトの両方が使う。仕様は `.scratch/api/spec.md` |
+| `@magi/web` | `apps/web` | 画面（Next.js）。MAGI の審議画面（3 枚の判定パネル）・議案の入力フォーム・紹介文。見た目の仕様は `.scratch/web-design/spec.md`。ビルドは静的な HTML に書き出す。開発サーバーだけが `/api/*` を API のサーバーへ転送する（Gemini は直接呼ばない） |
 
 画面（`@magi/web`）を除くパッケージは `.ts` をそのまま公開し、ビルドの手順を持たない（Node はワークスペースのリンクを実体のパスに解決するので、`node_modules` の下の `.ts` を実行できない制限に当たらない）。画面は Next.js がビルドし、`@magi/core` は `next.config.ts` の `transpilePackages` で取り込む。依存の向きは [docs/architecture/packages.md](docs/architecture/packages.md)、型は [docs/architecture/types.md](docs/architecture/types.md) にある。
 
@@ -57,8 +59,11 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 | `pnpm dev` | API と画面の開発サーバーを一緒に立てる。画面は http://localhost:3000 |
 | `pnpm api` | API の開発サーバー（`apps/api`、ファイルを変えると立て直す） |
 | `pnpm web` | 画面の開発サーバー（`apps/web` の `next dev`） |
+| `pnpm build` | 画面を `apps/web/out` に書き出す |
+| `pnpm site` | 公開サイトと同じ Worker を手元で動かす（http://localhost:8787）。先に `pnpm build` が要る。Gemini を呼び、回数の上限も効く |
+| `pnpm wait-deploy` | push したコミットが公開サイトに出るまで待つ |
 | `pnpm magi` | CLI（`apps/cli`）。pnpm の実行行は標準エラーに出るので、`--json` の出力はそのまま他のコマンドに渡せる |
-| `pnpm smoke` | 動作確認。`apps/eval/cases/smoke.json` の 4 件を 5 回ずつ採決し、予想の符号どおりかを数える。API は少なくとも 60 回呼ぶ（429 の再送と不正な出力の取り直しで増える）。終了コードは 0 が合格、1 が不合格、2 が実行失敗あり |
+| `pnpm smoke` | 動作確認。`apps/eval/cases/smoke.json` の 4 件を 5 回ずつ採決し、予想の符号どおりかを数える。API は少なくとも 60 回呼ぶ（429 の再送と不正な出力の取り直しで増える）。終了コードは 0 が合格、1 が不合格、2 が実行失敗あり。`--scorer workers-ai` を付けると Gemini の代わりに Workers AI で採点し、使用量も出す（`wrangler login` が要る） |
 | `pnpm calibrate` | 較正。`apps/eval/cases/calibration.json` の議案を 1 回ずつ採決し、ユニットごとの賛成率・予想との一致（κ）・ユニット間の相関・付帯条件の割合を出して、閾値を提案する。閾値は自動では変えない |
 
 ## Gemini API
@@ -70,7 +75,8 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 
 ## 決まりごと
 
-- API には認証が無い（localhost で使う前提）。呼ばれるたびに Gemini を少なくとも 3 回呼んでクレジットを使うので、公開する前に必ず認証を付ける
+- 手元の API には認証も回数の上限も無い（localhost で使う前提）。呼ばれるたびに Gemini を少なくとも 3 回呼んでクレジットを使うので、外から届く場所に置くときは、公開サイト（`apps/site`）のように回数の上限を付ける
+- main への push は、そのまま公開サイトへの公開になる（`.github/workflows/deploy.yml`。検査が通ったときだけ）
 
 - Oxlint・Oxfmt・oxlint-tsgolint は版を固定している（`^` を付けない）。Oxfmt は版ごとに整形の結果が少し変わるため。上げるときは、上げた後に `pnpm format` をかけ、整形の差分だけを別のコミットにする
 - pnpm 12 は既定で、公開から 1 日経っていない版を入れない（`minimumReleaseAge`。リポジトリでは設定していないので既定が効く）。画面を作ったときは除外を足さず、Next.js を 16.4.3 にした。16.4.4 は 2026-11-02 10:49Z の公開で、2026-11-03 10:49Z 以降なら入れられる

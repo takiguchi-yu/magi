@@ -4,6 +4,9 @@
   "private": true,
   "description": "magi の API（Hono）",
   "type": "module",
+  "exports": {
+    "./app": "./src/app.ts"
+  },
   "scripts": {
     "dev": "node --watch src/server.ts",
     "start": "node src/server.ts"

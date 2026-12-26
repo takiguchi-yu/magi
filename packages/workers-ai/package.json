@@ -1,0 +1,13 @@
+{
+  "name": "@magi/workers-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Workers AI による採点役",
+  "type": "module",
+  "exports": {
+    ".": "./src/workers-ai.ts"
+  },
+  "dependencies": {
+    "@magi/core": "workspace:*"
+  }
+}

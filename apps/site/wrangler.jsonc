@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "magi",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // 画面。Worker を通さずに返すので、Workers の 1 日のリクエスト数に入らない
+  "assets": {
+    "directory": "../web/out",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"],
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "VOTE_COUNTER", "class_name": "VoteCounter" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VoteCounter"] }],
+  "secrets": { "required": ["GEMINI_API_KEY", "IP_HASH_SECRET"] },
+  // 呼び出しごとの自動の記録には、リクエストの情報（IP アドレスを含みうる）が入るので切る。残すのは API が出すエラーの記録だけ（R5・R8）
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+}

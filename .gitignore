@@ -10,3 +10,9 @@ apps/eval/results/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+# wrangler が手元に作る状態
+.wrangler/
+# wrangler types が作る型
+worker-configuration.d.ts
+# 画面の書き出し
+apps/web/out/

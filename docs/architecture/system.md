@@ -6,8 +6,10 @@ MAGI の部品と、それぞれの役目。考え方は [concept.md](../concept
 graph LR
   U["[1] 利用者"] --> CLI["[2] CLI<br/>apps/cli/src/cli.ts"]
   U --> W["[11] 画面<br/>apps/web"]
-  W -->|/api/* を転送| API["[12] API<br/>apps/api"]
+  W -->|/api/*| API["[12] API<br/>apps/api"]
   API --> C
+  SITE["[13] 公開サイト<br/>apps/site"] -->|画面を配る| W
+  SITE -->|回数を数えて渡す| API
   ENV["[3] .env<br/>packages/env"] --> CLI
   ENV --> API
   CLI --> C["[4] 採決<br/>packages/core/src/council.ts"]
@@ -30,5 +32,6 @@ graph LR
 - [8] ユニットの定義（価値軸・閾値・表示名）。採点役の指示文もここから作る
 - [9] 評価（動作確認 `pnpm smoke` と較正 `pnpm calibrate`）は、CLI を通さずに採決を直接呼ぶ
 - [10] 評価の実行スクリプトは採決ごとの記録を JSONL に残す。実行のたびに増えるうえ、較正の記録は実際の判断を含みうるので git に入れない
-- [11] 画面（Next.js）は議案の入力欄と結果を出す。Gemini は直接呼ばず、同じオリジンの `/api/*` を API のサーバーへ転送する（CORS は要らない）
-- [12] API（Hono）は `POST /resolutions` で議案を受け、CLI と同じ採決を呼んで決議を返す。エラーは RFC 9457 の problem details で返し、採決が 150 秒以内に終わらなければ 504 を返す（画面の転送は 180 秒まで待つ）。認証は無い（localhost で使う前提）
+- [11] 画面（Next.js）は議案の入力欄と結果を出す。Gemini は直接呼ばず、同じオリジンの `/api/*` に頼む（CORS は要らない）。手元では開発サーバーが API へ転送し、公開サイトでは同じ Worker が受ける
+- [12] API（Hono）は `POST /resolutions` で議案を受け、CLI と同じ採決を呼んで決議を返す。エラーは RFC 9457 の problem details で返し、採決が 150 秒以内に終わらなければ 504 を返す（手元の画面の転送は 180 秒まで待つ）。認証は無い。手元では localhost で使う前提で、公開サイトでは [13] が回数を絞る
+- [13] 公開サイト（Cloudflare Workers）は、静的に書き出した画面を配り、`/api/*` を API に渡す。採決の前に、1 日の回数（1 人 3 回、全体 10 回）を Durable Object で数える。採点は `gemini-3.8-flash` だけを使う。仕様は [.scratch/launch/site-spec.md](../../.scratch/launch/site-spec.md)

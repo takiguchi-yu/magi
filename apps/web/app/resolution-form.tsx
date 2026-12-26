@@ -2,7 +2,7 @@
 
 // 議案を入れて API に採決させ、決議を表示するフォーム（.scratch/api/spec.md の R14〜R17）。
 // 審議の見た目は MagiBoard（.scratch/web-design/spec.md）に任せ、ここは入力・送信・状態の遷移を持つ。
-import { type Resolution, UNITS } from "@magi/core";
+import { MAX_PROPOSITION_LENGTH, type Resolution, UNITS } from "@magi/core";
 import { type FormEvent, useRef, useState } from "react";
 
 import { createFlickerPlan, type FlickerPlan } from "../src/flicker.ts";
@@ -46,17 +46,20 @@ export function ResolutionForm() {
         body: JSON.stringify({ proposition, unanimous }),
       });
     } catch {
-      setState({ kind: "error", message: "画面のサーバーに接続できない" });
+      setState({
+        kind: "error",
+        message: "サーバーに接続できませんでした。通信の状態を確かめてから、もう一度送ってください",
+      });
       return;
     }
     let json: unknown;
     try {
       json = await res.json();
     } catch {
-      // 転送先の API に届かない・待ちきれないと、Next.js が JSON でない応答を返す
+      // API に届かない・待ちきれないと、手前のサーバーが JSON でない応答を返す（手元では、pnpm api が動いていないとき）
       setState({
         kind: "error",
-        message: `API の応答を読めない（${res.status}）。API のサーバー（pnpm api）が動いていないか、180 秒以内に応答が返らなかった`,
+        message: `サーバーの応答を読めませんでした（${res.status}）。少し待ってから送り直してください`,
       });
       return;
     }
@@ -92,7 +95,8 @@ export function ResolutionForm() {
         </label>
         <p className={styles.notice}>
           {/* R17 */}
-          議案は Gemini API に送られます。個人情報・機密・固有名・金額・社名は書かないでください。
+          議案は Google の Gemini API
+          に送られます。個人情報・機密・固有名・金額・社名は書かないでください。
         </p>
         <textarea
           id="proposition"
@@ -101,6 +105,7 @@ export function ResolutionForm() {
           value={proposition}
           onChange={(e) => setProposition(e.target.value)}
           rows={3}
+          maxLength={MAX_PROPOSITION_LENGTH}
           required
         />
         <div className={styles.row}>

@@ -1,6 +1,7 @@
 // 画面。議案を入れて API（apps/api）に採決させ、MAGI の審議画面として結果を表示する。
 import { UNITS } from "@magi/core";
 
+import { About } from "./about.tsx";
 import { ResolutionForm } from "./resolution-form.tsx";
 
 import styles from "./page.module.css";
@@ -23,6 +24,7 @@ export default function Home() {
           ))}
         </ul>
       </section>
+      <About />
     </main>
   );
 }

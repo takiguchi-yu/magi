@@ -1,0 +1,53 @@
+# 検査（整形・lint・型・テスト・ビルド）を通し、main のときだけ公開サイト（Cloudflare Workers の magi）に出す。
+# 要るもの: Secrets の CLOUDFLARE_API_TOKEN・CLOUDFLARE_ACCOUNT_ID、Variables の SITE_URL（公開先の URL）。
+# Worker が使う GEMINI_API_KEY と IP_HASH_SECRET は、GitHub ではなく Cloudflare 側に置く（wrangler secret put）
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ブランチごとに、続けて走ったら古い方を止めて新しい方だけを残す
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # 版は package.json の packageManager から読む
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .tool-versions
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm test
+
+      # 型検査の前に置く。wrangler types が画面の書き出し先（apps/web/out）を見るため
+      - name: Build
+        run: pnpm build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      - run: pnpm typecheck
+
+      - name: Deploy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: pnpm --filter @magi/site run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

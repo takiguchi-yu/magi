@@ -30,6 +30,9 @@ const LAYOUT: { id: UnitId; position: "top" | "left" | "right" }[] = [
 /** 離反の演出を出すユニット。劇中で 1 台だけ自爆を拒んだ CASPER-3 に当たる。 */
 const DEFECTOR: UnitId = "VISIONARY";
 
+/** 書き出した画面は公開サイト、開発サーバーは手元だけで使う。 */
+const ACCESS_MODE = process.env.NODE_ENV === "production" ? "PUBLIC" : "LOCAL";
+
 const LOADING_MOTION = "DELIBERATING 審議中";
 
 /** D14: 読み上げ用の状態表示に入れる文。決議が出た時点で入れる（見た目の時間差は待たない）。 */
@@ -149,7 +152,7 @@ export function MagiBoard({ state, resolution, flicker }: Props) {
       )}
       <div className={styles.link}>
         <span>DIRECT LINK CONNECTION: MAGI_API</span>
-        <span>ACCESS MODE: LOCAL</span>
+        <span>ACCESS MODE: {ACCESS_MODE}</span>
       </div>
 
       <h2 className={styles.title}>

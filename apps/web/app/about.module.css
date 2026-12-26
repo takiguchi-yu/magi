@@ -1,0 +1,61 @@
+/* 紹介文。審議画面の配色（globals.css の変数）に合わせ、読む文なので本文は読みやすいゴシックにする。 */
+.section,
+.footer {
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--orange);
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.section > * {
+  max-width: 44em;
+}
+
+.section h2 {
+  margin: 0 0 8px;
+  color: var(--orange);
+  font-size: 16px;
+}
+
+.section p {
+  margin: 0 0 8px;
+}
+
+.section ol {
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.section dl {
+  margin: 0;
+}
+
+.section dt {
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.section dd {
+  margin: 0 0 12px;
+}
+
+.section a,
+.footer a {
+  color: var(--cyan);
+}
+
+.section a:focus-visible,
+.footer a:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.footer {
+  font-size: 13px;
+}
+
+.footer p {
+  margin: 0;
+}

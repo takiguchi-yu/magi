@@ -5,7 +5,7 @@ import {
   QuotaExhausted,
   type Scorer,
   InvalidUnitReport,
-  parseUnitReport,
+  parseUnitReportText,
   UNIT_REPORT_JSON_SCHEMA,
   type UnitReport,
   buildSystemInstruction,
@@ -109,7 +109,7 @@ export function createGeminiScorer(options: GeminiScorerOptions): Scorer {
     };
     for (let attempt = 0; ; attempt++) {
       try {
-        return { ...parseText(await generateWithRetry(request)), model };
+        return { ...parseUnitReportText(await generateWithRetry(request)), model };
       } catch (error) {
         if (!(error instanceof InvalidUnitReport) || attempt >= 1) throw error;
       }
@@ -137,17 +137,6 @@ export function createGeminiScorer(options: GeminiScorerOptions): Scorer {
       soonest,
     );
   };
-}
-
-function parseText(text: string | undefined): UnitReport {
-  if (text === undefined) throw new InvalidUnitReport("出力が空", text);
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    throw new InvalidUnitReport("出力が JSON ではない", text);
-  }
-  return parseUnitReport(raw);
 }
 
 /** 再送する HTTP ステータス。429 は上限、503 は一時的な混雑（"high demand"）。 */

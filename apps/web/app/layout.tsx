@@ -1,10 +1,24 @@
 import type { Metadata } from "next";
 
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL, SITE_VERSION } from "../src/site.ts";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MAGI",
-  description: "迷っている判断を 3 つの視点から採点し、可決か否決かを言い切る",
+  metadataBase: SITE_URL,
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "MAGI",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    locale: "ja_JP",
+  },
+  twitter: { card: "summary_large_image" },
+  other: { version: SITE_VERSION }, // site-spec の R16
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

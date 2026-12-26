@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { QuotaExhausted, type Scorer, type UnitId, UNITS } from "@magi/core";
 
-import { createApp } from "./app.ts";
+import { type Admission, createApp } from "./app.ts";
 
 const scores: Record<UnitId, number> = { LOGIC: 2, GUARDIAN: 1, VISIONARY: -1 };
 const okScorer: Scorer = async (unit) => ({
@@ -83,7 +83,7 @@ test("R6: 上限で採点できなければ 503 と Retry-After（秒、切り�
   assert.equal(res.headers.get("retry-after"), "121");
   const json = await expectProblem(res, 503, /採点役が使えない/);
   // 生のエラー文（"上限"）ではなく、決まった文言とユニット名を返す
-  assert.match(String(json["detail"]), /すべてのモデルが上限かクレジット切れ/);
+  assert.match(String(json["detail"]), /利用枠を使い切った/);
 });
 
 test("R6: 待ち時間が分からない上限（クレジット切れ）では Retry-After を付けない", async () => {
@@ -142,4 +142,72 @@ test("R20: 採決が締め切りまでに終わらなければ 504", async () =>
     body: JSON.stringify({ proposition: "議案" }),
   });
   await expectProblem(res, 504, /時間内に終わらなかった/);
+});
+
+const body = (proposition: string) => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ proposition }),
+});
+
+test("site R7: 200 文字の議案は採決し、201 文字なら 400", async () => {
+  assert.equal(
+    (await post(okScorer, JSON.stringify({ proposition: "あ".repeat(200) }))).status,
+    200,
+  );
+  await expectProblem(
+    await post(okScorer, JSON.stringify({ proposition: "あ".repeat(201) })),
+    400,
+    /議案が長すぎる/,
+  );
+});
+
+test("site R2・R3: 上限に達していたら採点せずに 429 と Retry-After を返す", async () => {
+  for (const [scope, detail] of [
+    ["visitor", /あなたが今日使える回数/],
+    ["site", /サイト全体の今日の回数/],
+  ] as const) {
+    const refused: Admission = { ok: false, scope, retryAfterMs: 1500 };
+    const app = createApp({
+      scorer: async () => assert.fail("採点してはいけない"),
+      admit: async () => refused,
+    });
+    const res = await app.request("/resolutions", body("議案"));
+    assert.equal(res.headers.get("retry-after"), "2");
+    assert.match(String((await expectProblem(res, 429, /今日の採決は終了/))["detail"]), detail);
+  }
+});
+
+test("site R1: 検査を通った議案だけを数える", async () => {
+  let admitted = 0;
+  const admit = async (): Promise<Admission> => {
+    admitted++;
+    return { ok: true };
+  };
+  const app = createApp({ scorer: okScorer, admit });
+  assert.equal((await app.request("/resolutions", body("  "))).status, 400);
+  assert.equal(admitted, 0);
+  assert.equal((await app.request("/resolutions", body("議案"))).status, 200);
+  assert.equal(admitted, 1);
+});
+
+test("site R8: 既定のログには種類・ステータス・ユニットだけを出し、議案やエラーの文を出さない", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  const failing: Scorer = async (unit, proposition) => {
+    throw Object.assign(new Error(`${unit.id} が ${proposition} で失敗`), { status: 400 });
+  };
+  await createApp({ scorer: failing }).request("/resolutions", body("秘密の議案"));
+  const unexpected = async (): Promise<Admission> => {
+    throw new Error("秘密の議案");
+  };
+  await createApp({ scorer: okScorer, admit: unexpected }).request(
+    "/resolutions",
+    body("秘密の議案"),
+  );
+  const lines = logged.mock.calls.map((call) => String(call.arguments[0]));
+  assert.deepEqual(JSON.parse(lines[0]!), {
+    name: "CouncilError",
+    failures: UNITS.map((unit) => ({ unit: unit.id, name: "Error", status: 400 })),
+  });
+  assert.equal(lines[1], '{"name":"Error"}');
 });
