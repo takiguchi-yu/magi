@@ -8,7 +8,6 @@
     ".": "./src/gemini.ts"
   },
   "dependencies": {
-    "@google/genai": "^3.6.1",
     "@magi/core": "workspace:*"
   }
 }

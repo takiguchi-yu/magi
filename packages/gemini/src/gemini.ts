@@ -1,6 +1,5 @@
 // Gemini による採点役。モデルと生成設定はここ 1 か所で定義し、CLI と試験で共有する。
 
-import { GoogleGenAI } from "@google/genai";
 import {
   QuotaExhausted,
   type Scorer,
@@ -39,9 +38,53 @@ export interface GenerateRequest {
 /** Gemini の呼び出し口。試験では偽物に差し替える。 */
 export type Generate = (request: GenerateRequest) => Promise<{ text?: string | undefined }>;
 
-export function geminiGenerate(apiKey: string): Generate {
-  const client = new GoogleGenAI({ apiKey });
-  return (request) => client.models.generateContent(request);
+const API_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+
+/** API が返した失敗。message は応答の本文そのもので、待ち時間（RetryInfo）もここから読む。 */
+export class GeminiApiError extends Error {
+  override name = "GeminiApiError";
+  readonly status: number;
+  constructor(status: number, body: string) {
+    super(body);
+    this.status = status;
+  }
+}
+
+interface GenerateResponse {
+  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+}
+
+/** fetch のうち、ここで使う形だけ。試験では偽物に差し替える。 */
+type Fetcher = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body: string },
+) => Promise<Response>;
+
+/**
+ * generateContent を REST で呼ぶ（https://ai.google.dev/api/generate-content ）。
+ * 公式の SDK（@google/genai）は使わない。公開サイトの CPU 時間が 1 採決 14 ミリ秒になり、Workers Free の上限の 10 ミリ秒を超えるため。
+ */
+export function geminiGenerate(apiKey: string, fetcher: Fetcher = fetch): Generate {
+  return async ({ model, contents, config: { systemInstruction, ...generationConfig } }) => {
+    const res = await fetcher(`${API_URL}/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: "user", parts: [{ text: contents }] }],
+        generationConfig,
+      }),
+    });
+    if (!res.ok) throw new GeminiApiError(res.status, await res.text());
+    const body = (await res.json()) as GenerateResponse;
+    const parts = body.candidates?.[0]?.content?.parts ?? [];
+    return {
+      text: parts
+        .filter((part) => part.thought !== true)
+        .map((part) => part.text ?? "")
+        .join(""),
+    };
+  };
 }
 
 export interface GeminiScorerOptions {

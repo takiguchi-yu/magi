@@ -2,11 +2,8 @@ packages:
   - "packages/*"
   - "apps/*"
 # pnpm は install スクリプトを承認か拒否のどちらかに決めないとインストールを止める。
-# 次の 2 つは中身が実質何もしない（@google/genai は echo だけ、protobufjs は依存の版の書き方の警告だけ）ので拒否する。
 # 依存を上げたら、新しい版でスクリプトの中身が変わっていないかを見直す
 allowBuilds:
-  "@google/genai": false
-  protobufjs: false
   # 次の 2 つは実行ファイルの確認と置き換え（起動を速くする）だけで、拒否しても wrangler と Workers AI の呼び出しは動いた
   esbuild: false
   workerd: false

@@ -26,7 +26,7 @@ graph TD
 
 - [1] `@magi/cli` は入口。採決と採点役を組み立てて、表示する
 - [2] `@magi/eval` は動作確認と較正。CLI を通さずに採決を直接呼ぶ
-- [3] `@magi/gemini` は採点役（`Scorer`）の Gemini による実装。`@google/genai` を使い、`@magi/core` の `QuotaExhausted` を値として使う
+- [3] `@magi/gemini` は採点役（`Scorer`）の Gemini による実装。Gemini の REST API を直接呼び、`@magi/core` の `QuotaExhausted` を値として使う
 - [4] `@magi/env` はリポジトリ直下の `.env` を読むだけ。CLI・評価・API が起動時に呼ぶ
 - [5] `@magi/core` は型・判定・採決・ユニットの定義。外部に依存しないので、画面からも CLI からも使える
 - [6] `@magi/web` は画面（Next.js）。`@magi/core` は型・ユニットの表示名・上限の値のためだけに使い、採決は HTTP で API に頼む（`@magi/api`・`@magi/gemini` への import の依存は無い）

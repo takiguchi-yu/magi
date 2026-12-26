@@ -3,7 +3,13 @@ import { test } from "node:test";
 
 import { QuotaExhausted, InvalidUnitReport, UNITS } from "@magi/core";
 
-import { createGeminiScorer, GENERATION_CONFIG, MODELS, type Generate } from "./gemini.ts";
+import {
+  createGeminiScorer,
+  GENERATION_CONFIG,
+  geminiGenerate,
+  MODELS,
+  type Generate,
+} from "./gemini.ts";
 
 const ok = JSON.stringify({ score: 2, reasoning: "理由", condition: "" });
 const rateLimited = Object.assign(new Error("Too Many Requests"), { status: 429 });
@@ -204,4 +210,43 @@ test("R28: 待ち時間が過ぎたモデルは、また先に試す", async () 
   clock = 121_000;
   await scorer(UNITS[0]!, "議案"); // 待ち時間が過ぎたので a に戻る
   assert.deepEqual(generate.models, ["a", "b", "a"]);
+});
+
+const request = {
+  model: "gemini-3.8-flash",
+  contents: "議案: 議案文",
+  config: { ...GENERATION_CONFIG, systemInstruction: "指示文" },
+};
+
+test("REST: 鍵はヘッダーで渡し、指示文・議案・生成設定を送って、思考以外の文をつなげて返す", async () => {
+  let sent: { url: string; headers: Record<string, string>; body: string } | undefined;
+  const generate = geminiGenerate("key", async (url, { headers, body }) => {
+    sent = { url, headers, body };
+    const parts = [{ text: "考え中", thought: true }, { text: "{" }, { text: "}" }];
+    return Response.json({ candidates: [{ content: { parts } }] });
+  });
+  assert.deepEqual(await generate(request), { text: "{}" });
+  assert.equal(
+    sent?.url,
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+  );
+  assert.equal(sent?.headers["x-goog-api-key"], "key");
+  assert.deepEqual(JSON.parse(sent?.body ?? ""), {
+    systemInstruction: { parts: [{ text: "指示文" }] },
+    contents: [{ role: "user", parts: [{ text: "議案: 議案文" }] }],
+    generationConfig: GENERATION_CONFIG,
+  });
+});
+
+test("REST: 失敗の応答はステータスを持つエラーにし、本文の待ち時間（R26）を採点役が読める", async () => {
+  const body = { error: { code: 429, details: [{ retryDelay: "28600s" }] } };
+  const generate = geminiGenerate("key", async () => Response.json(body, { status: 429 }));
+  await assert.rejects(generate(request), { name: "GeminiApiError", status: 429 });
+  const scorer = createGeminiScorer({ generate, models: ["gemini-3.8-flash"] });
+  await assert.rejects(scorer(UNITS[0]!, "議案"), QuotaExhausted);
+});
+
+test("REST: 候補の無い応答は空の文にする（採点役が取り直す）", async () => {
+  const generate = geminiGenerate("key", async () => Response.json({ candidates: [] }));
+  assert.deepEqual(await generate(request), { text: "" });
 });

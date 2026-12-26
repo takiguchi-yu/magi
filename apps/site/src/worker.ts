@@ -25,7 +25,15 @@ export class VoteCounter extends DurableObject {
   }
 }
 
-function createSite(env: Env) {
+let site: Hono | undefined;
+
+/** 組み立ては最初の 1 回だけにする（CPU 時間を抑えるため）。env は同じ版の Worker の間は変わらない。 */
+function siteFor(env: Env): Hono {
+  site ??= createSite(env);
+  return site;
+}
+
+function createSite(env: Env): Hono {
   const api = createApp({
     // R12: 費用と質が変わらないよう、ほかのモデルには切り替えない
     scorer: createGeminiScorer({
@@ -43,5 +51,5 @@ function createSite(env: Env) {
 }
 
 export default {
-  fetch: (request, env) => createSite(env).fetch(request),
+  fetch: (request, env) => siteFor(env).fetch(request),
 } satisfies ExportedHandler<Env>;

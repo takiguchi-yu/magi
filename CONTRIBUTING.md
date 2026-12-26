@@ -27,7 +27,7 @@ pnpm workspaces のモノレポ。`packages/` は共有するもの、`apps/` �
 | パッケージ | 場所 | 中身 |
 | --- | --- | --- |
 | `@magi/core` | `packages/core` | 型・判定・採決・ユニットの定義。外部に依存しない（画面・CLI・評価から使う） |
-| `@magi/gemini` | `packages/gemini` | Gemini による採点役（`@google/genai`） |
+| `@magi/gemini` | `packages/gemini` | Gemini による採点役（REST API を直接呼ぶ） |
 | `@magi/workers-ai` | `packages/workers-ai` | Cloudflare Workers AI（gemma-4）による採点役。今は動作確認だけが使う。仕様は `.scratch/launch/spec.md` |
 | `@magi/env` | `packages/env` | リポジトリ直下の `.env` を読む（CLI・評価・API が使う） |
 | `@magi/cli` | `apps/cli` | CLI |
