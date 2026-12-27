@@ -3,9 +3,10 @@
 // 議案を入れて API に採決させ、決議を表示するフォーム（.scratch/api/spec.md の R14〜R17）。
 // 審議の見た目は MagiBoard（.scratch/web-design/spec.md）に任せ、ここは入力・送信・状態の遷移を持つ。
 import { MAX_PROPOSITION_LENGTH, type Resolution, UNITS } from "@magi/core";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { createFlickerPlan, type FlickerPlan } from "../src/flicker.ts";
+import { reveal } from "../src/reveal.ts";
 import { type BoardState, MagiBoard } from "./magi-board.tsx";
 
 import styles from "./resolution-form.module.css";
@@ -31,6 +32,21 @@ export function ResolutionForm() {
   const [state, setState] = useState<State>({ kind: "idle" });
   // 採決ごとに点滅の予定を作り直す（D18）。キーフレームの名前が前の採決と重ならないよう、採決の数を数える
   const votes = useRef(0);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const triadRef = useRef<HTMLDivElement>(null);
+  const propositionRef = useRef<HTMLTextAreaElement>(null);
+  const alertRef = useRef<HTMLParagraphElement>(null);
+
+  // D23〜D28: 採決を始めたら審議の表示を、失敗したらエラーを見せる。決議が出たときは動かさない（待つ間に動かした画面を引き戻さない）。
+  // 前の決議やエラーが消えて高さが変わったあとの位置で測るので、押した時点ではなく描き終えてから動かす
+  useEffect(() => {
+    if (state.kind === "loading" && titleRef.current !== null && triadRef.current !== null) {
+      reveal(titleRef.current, triadRef.current, "start");
+    }
+    if (state.kind === "error" && alertRef.current !== null) {
+      reveal(alertRef.current, alertRef.current, "end");
+    }
+  }, [state]);
 
   async function submit(): Promise<void> {
     votes.current += 1;
@@ -77,6 +93,8 @@ export function ResolutionForm() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    // D23: スマホのキーボードを閉じる。開いたままだと審議の表示に被さる
+    propositionRef.current?.blur();
     void submit();
   }
 
@@ -87,6 +105,8 @@ export function ResolutionForm() {
         state={boardState(state)}
         resolution={state.kind === "done" ? state.resolution : undefined}
         flicker={state.kind === "loading" ? state.flicker : undefined}
+        titleRef={titleRef}
+        triadRef={triadRef}
       />
 
       <form className={styles.console} onSubmit={onSubmit}>
@@ -99,6 +119,7 @@ export function ResolutionForm() {
           に送られます。個人情報・機密・固有名・金額・社名は書かないでください。
         </p>
         <textarea
+          ref={propositionRef}
           id="proposition"
           className={styles.textarea}
           placeholder="例: 週 1 回の在宅勤務を週 3 回に増やす"
@@ -129,7 +150,7 @@ export function ResolutionForm() {
       </form>
 
       {state.kind === "error" && (
-        <p className={styles.alert} role="alert">
+        <p ref={alertRef} className={styles.alert} role="alert">
           {state.message}
         </p>
       )}

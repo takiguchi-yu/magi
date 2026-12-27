@@ -23,6 +23,8 @@
   align-items: stretch;
   gap: 10px;
   margin: 18px 0 14px;
+  /* D23: 自動スクロールで見出しを上端に合わせるときの余白 */
+  scroll-margin-top: 12px;
   color: var(--orange-hot);
   font-weight: 700;
   line-height: 1.1;

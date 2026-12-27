@@ -2,7 +2,7 @@
 // 離反の演出（D10〜D15）の時間差は、CSS のアニメーションの遅延で付ける（magi-board.module.css の --hold・--shake）。
 // 採決中の点滅（D4・D18）は、フォームが採決ごとに作った予定からキーフレームを作り、パネルの --flicker-name で指す。
 import { type JudgedUnit, type Resolution, soleDissenter, type UnitId, UNITS } from "@magi/core";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 
 import { type FlickerPlan, flickerKeyframes } from "../src/flicker.ts";
 
@@ -15,6 +15,9 @@ interface Props {
   resolution?: Resolution | undefined;
   /** 採決中の点滅の予定と、キーフレームの名前の頭（採決ごとに変える）。採決中だけ渡す */
   flicker?: { plan: FlickerPlan; name: string } | undefined;
+  /** 採決中に見せる範囲の上端（見出し）と下端（3 枚のパネル）。フォームが自動スクロールに使う（D23） */
+  titleRef?: Ref<HTMLHeadingElement> | undefined;
+  triadRef?: Ref<HTMLDivElement> | undefined;
 }
 
 const signed = (n: number): string => (n > 0 ? `+${n}` : String(n));
@@ -135,7 +138,7 @@ function Panel({
   );
 }
 
-export function MagiBoard({ state, resolution, flicker }: Props) {
+export function MagiBoard({ state, resolution, flicker, titleRef, triadRef }: Props) {
   const judgedOf = (id: UnitId) =>
     state === "done" ? resolution?.units.find((u) => u.id === id) : undefined;
   const rule = resolution?.voting_rule ?? "—";
@@ -155,7 +158,7 @@ export function MagiBoard({ state, resolution, flicker }: Props) {
         <span>ACCESS MODE: {ACCESS_MODE}</span>
       </div>
 
-      <h2 className={styles.title}>
+      <h2 ref={titleRef} className={styles.title}>
         <span className={styles.bars} aria-hidden="true" />
         <span className={styles.titleText}>
           <span>RESULT OF THE DELIBERATION</span>
@@ -195,7 +198,7 @@ export function MagiBoard({ state, resolution, flicker }: Props) {
           </dd>
         </dl>
 
-        <div className={styles.triad}>
+        <div ref={triadRef} className={styles.triad}>
           {/* 連結の帯。座標は magi-board.module.css の図の座標（幅 100 × 高さ 90）と同じ */}
           <svg className={styles.links} viewBox="0 0 100 90" aria-hidden="true">
             <line x1="37" y1="37" x2="25" y2="49" />

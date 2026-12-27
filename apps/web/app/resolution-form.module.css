@@ -92,6 +92,8 @@
 
 .alert {
   margin: 16px 0 0;
+  /* D26: 自動スクロールで下端に合わせるときの余白 */
+  scroll-margin-bottom: 16px;
   padding: 8px 12px;
   border: 2px solid var(--red);
   color: #ff9a8f;
