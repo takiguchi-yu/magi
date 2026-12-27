@@ -2,7 +2,7 @@
 
 MAGI の画面を一般公開する。費用を月 1,000 円までに収め、Cloudflare に置く。
 
-**Status:** 公開済み（https://magi.higashi-kaijin.workers.dev ）。残りは「公開してから確かめること」の未達の 2 件
+**Status:** 公開済み（https://magi.higashi-kaijin.workers.dev ）。残りは「公開してから確かめること」の未達の 1 件（CPU 時間）
 **Blocked by:** なし
 
 ## 決めたこと（2026-11-04 と 2026-12-26、ユーザーとの問答で）
@@ -81,7 +81,7 @@ MAGI の画面を一般公開する。費用を月 1,000 円までに収め、Cl
 - [x] Cloudflare のログに、議案と IP が出ない（採決と 429 のとき Worker のログ出力は 0 件。呼び出しごとの自動の記録は設定で切ってある）
 - [ ] CPU 時間が Workers Free の上限（1 回 10 ミリ秒、https://developers.cloudflare.com/workers/platform/limits/ ）に余裕を持って収まる。**未達**: SDK をやめる前は 1 採決 14 ミリ秒（2 回）、やめた後は 10 ミリ秒（1 回、公開した直後の最初の採決）で、余裕が無い。採決しない 429 の応答は 1〜6 ミリ秒だが、起動直後と見られる 1 回は 13 ミリ秒だった。打ち切られた呼び出しは、測った範囲では 0 件。測るには `wrangler tail magi --format json` の `cpuTime` を見る。`outcome` が `exceededCpu` になったら、さらに軽くするか Workers Paid にする
 - [x] Cloudflare のアカウントが Workers Free である（ダッシュボードの Workers plans で確かめた）
-- [ ] Google AI Studio の自動チャージが切れている。**未達**: ユーザーが画面で確かめる
+- [x] Google AI Studio の自動チャージが切れている（2026-12-26 に課金の画面で「オートチャージ: オフ」を確かめた）
 
 ## ユーザーが用意するもの
 
